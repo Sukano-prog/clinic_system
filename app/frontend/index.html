@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Elvicare Lab System</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #0F172A; --secondary: #3B82F6; --bg-color: #F8FAFC;
             --card-bg: #FFFFFF; --text-main: #1E293B; --text-muted: #64748B;
-            --border: #E2E8F0; --success: #10B981; --danger: #EF4444;
+            --border: #E2E8F0; --success: #10B981; --danger: #EF4444; --warning: #F59E0B;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-main); height: 100vh; overflow: hidden; }
@@ -20,7 +21,7 @@
         .login-card h2 { margin-bottom: 20px; font-size: 1.5rem; }
 
         #app-container { display: flex; width: 100%; height: 100%; }
-        .sidebar { width: 250px; background-color: var(--primary); color: white; display: flex; flex-direction: column; padding: 24px; flex-shrink: 0; transition: all 0.3s; }
+        .sidebar { width: 260px; background-color: var(--primary); color: white; display: flex; flex-direction: column; padding: 24px; flex-shrink: 0; }
         .sidebar-header { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
         .sidebar-logo { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; background: white; padding: 2px;}
         .sidebar h1 { font-size: 1.2rem; font-weight: 600; }
@@ -35,12 +36,12 @@
         
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px;}
-        
         .card { background: var(--card-bg); border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid var(--border); }
         .card h3 { font-size: 1.1rem; margin-bottom: 20px; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+        
         .stat-card { text-align: center; }
         .stat-card h4 { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 8px; text-transform: uppercase;}
-        .stat-card .value { font-size: 2rem; font-weight: 700; color: var(--secondary); }
+        .stat-card .value { font-size: 2.2rem; font-weight: 700; color: var(--secondary); }
 
         .form-group { margin-bottom: 16px; text-align: left;}
         label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
@@ -48,21 +49,23 @@
         input:focus, select:focus, textarea:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         button { background-color: var(--secondary); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: 0.2s; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; }
         button:hover { background-color: #2563EB; }
-        button:disabled { background-color: #94A3B8; cursor: not-allowed; }
         button.success { background-color: var(--success); }
 
         .table-container { width: 100%; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
         th { background-color: #F1F5F9; font-weight: 600; color: var(--text-muted); }
+        
         .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-        .badge-paid { background: #D1FAE5; color: #065F46; }
+        .badge-completed { background: #D1FAE5; color: #065F46; }
         .badge-pending { background: #FEF3C7; color: #92400E; }
         
         .test-list { margin-top: 16px; max-height: 250px; overflow-y: auto; padding-right: 5px; }
         .test-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; gap: 10px; }
         .test-item label { margin: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.95rem; color: var(--text-main); flex: 1;}
+        
         .total-box { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 2px dashed var(--border); font-weight: 600; font-size: 1.2rem; }
+        
         .alert { padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; display: none; }
         .alert-success { background: #D1FAE5; color: #065F46; border: 1px solid #A7F3D0; }
         .alert-error { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
@@ -70,15 +73,30 @@
 
         @media (max-width: 1024px) { .grid, .grid-3 { grid-template-columns: 1fr; } }
         @media (max-width: 768px) {
-            body { overflow: auto; height: auto; }
+            body { overflow-x: hidden; overflow-y: auto; height: auto; }
             #app-container { flex-direction: column; height: auto; min-height: 100vh; }
-            .sidebar { width: 100%; padding: 16px; flex-direction: row; justify-content: space-between; align-items: center; border-bottom: 1px solid #1E293B; margin-bottom: 0; }
+            .sidebar { width: 100%; padding: 12px 16px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
             .sidebar-header { margin-bottom: 0; }
-            .nav-item { display: none; }
-            .mobile-nav { display: block; }
+            .desktop-nav { display: none; }
+            .mobile-nav { display: block !important; }
             .main-content { padding: 20px; overflow-y: visible; }
-            .header h2 { font-size: 1.5rem; }
+            .header h2 { font-size: 1.4rem; }
             .card { padding: 16px; }
+            table, thead, tbody, th, td, tr { display: block; width: 100%; }
+            thead tr { position: absolute; top: -9999px; left: -9999px; }
+            tr { border: 1px solid var(--border); margin-bottom: 10px; border-radius: 8px; padding: 10px; background: white; }
+            td { border: none; padding: 6px 0 6px 40%; position: relative; text-align: right; border-bottom: 1px dashed var(--border); }
+            td:last-child { border-bottom: none; }
+            td:before { position: absolute; top: 6px; left: 0; width: 35%; padding-right: 10px; white-space: nowrap; text-align: left; font-weight: 600; color: var(--text-muted); font-size: 0.85rem;}
+            #pending-table-body td:nth-of-type(1):before { content: "Lab No"; }
+            #pending-table-body td:nth-of-type(2):before { content: "Patient"; }
+            #pending-table-body td:nth-of-type(3):before { content: "Tests"; }
+            #pending-table-body td:nth-of-type(4):before { content: "Action"; }
+            #billing-table-body td:nth-of-type(1):before { content: "Invoice"; }
+            #billing-table-body td:nth-of-type(2):before { content: "Patient"; }
+            #billing-table-body td:nth-of-type(3):before { content: "Status"; }
+            #billing-table-body td:nth-of-type(4):before { content: "Amount"; }
+            #billing-table-body td:nth-of-type(5):before { content: "Action"; }
         }
     </style>
 </head>
@@ -106,63 +124,50 @@
         <div class="sidebar">
             <div class="sidebar-header">
                 <img src="logo.png" alt="Logo" class="sidebar-logo">
-                <h1>Elvicare Lab</h1>
+                <h1>Elvicare</h1>
             </div>
             
-            <div class="nav-item active" onclick="switchTab('dashboard', this)">Dashboard</div>
-            <div class="nav-item" onclick="switchTab('new-request', this)">New Request</div>
-            <div class="nav-item" onclick="switchTab('billing', this)">Billing & Invoices</div>
-            <div class="nav-item" onclick="switchTab('patients', this)">Patients Directory</div>
-            <div class="nav-item" onclick="switchTab('manage-tests', this)">Manage Tests</div>
-            <div class="nav-item" onclick="switchTab('settings', this)">Settings</div>
-            <div class="nav-item" style="margin-top: auto; color: var(--danger);" onclick="logout()">Log Out</div>
-            
-            <div class="mobile-nav hidden">
-                <select onchange="switchTab(this.value, null)" style="padding: 8px; border-radius: 4px; background: #1E293B; color: white; border: none; font-size: 1rem;">
+            <div class="mobile-nav hidden" style="margin-left: auto;">
+                <select id="mobile-tab-select" onchange="switchTab(this.value, null)" style="padding: 8px; border-radius: 6px; background: #1E293B; color: white; border: 1px solid #334155; font-size: 0.9rem; outline: none; width: auto;">
                     <option value="dashboard">Dashboard</option>
-                    <option value="new-request">New Request</option>
-                    <option value="billing">Billing & Invoices</option>
-                    <option value="patients">Patients Directory</option>
+                    <option value="reception">Reception</option>
+                    <option value="lab-work">Lab Work</option>
+                    <option value="billing">Billing</option>
                     <option value="manage-tests">Manage Tests</option>
                     <option value="settings">Settings</option>
-                    <option value="logout">Log Out</option>
+                    <option value="logout" style="color: #EF4444;">Log Out</option>
                 </select>
+            </div>
+            
+            <div class="desktop-nav">
+                <div class="nav-item active" onclick="switchTab('dashboard', this)">Dashboard</div>
+                <div class="nav-item" onclick="switchTab('reception', this)">Reception</div>
+                <div class="nav-item" onclick="switchTab('lab-work', this)">Lab Work</div>
+                <div class="nav-item" onclick="switchTab('billing', this)">Billing</div>
+                <div class="nav-item" onclick="switchTab('manage-tests', this)">Manage Tests</div>
+                <div class="nav-item" onclick="switchTab('settings', this)">Settings</div>
+                <div class="nav-item" style="margin-top: auto; color: var(--danger);" onclick="logout()">Log Out</div>
             </div>
         </div>
 
         <div class="main-content">
             <div id="alert-box" class="alert"></div>
 
-            <!-- DASHBOARD -->
             <div id="tab-dashboard">
-                <div class="header"><h2>Dashboard Overview</h2><span style="color: var(--text-muted); font-size: 0.9rem;" id="current-date"></span></div>
+                <div class="header"><h2>Dashboard Overview</h2></div>
                 <div class="grid-3">
-                    <div class="card stat-card">
-                        <h4>Today's Patients</h4>
-                        <div class="value" id="stat-patients">0</div>
-                    </div>
-                    <div class="card stat-card">
-                        <h4>Today's Revenue</h4>
-                        <div class="value" id="stat-revenue">KES 0.00</div>
-                    </div>
-                    <div class="card stat-card">
-                        <h4>Pending Invoices</h4>
-                        <div class="value" id="stat-pending" style="color: var(--danger);">0</div>
-                    </div>
-                </div>
-                <div class="card">
-                    <h3>Welcome to Elvicare Laboratory</h3>
-                    <p style="color: var(--text-muted);">Use the sidebar to register a new patient, manage tests, or view billing history.</p>
+                    <div class="card stat-card"><h4>Patients Today</h4><div class="value" id="stat-patients">0</div></div>
+                    <div class="card stat-card"><h4>Revenue Today</h4><div class="value" id="stat-revenue">KES 0</div></div>
+                    <div class="card stat-card"><h4>Pending Lab Work</h4><div class="value" style="color:var(--warning)" id="stat-pending">0</div></div>
                 </div>
             </div>
 
-            <!-- NEW REQUEST -->
-            <div id="tab-new-request" class="hidden">
-                <div class="header"><h2>New Lab Request</h2></div>
+            <div id="tab-reception" class="hidden">
+                <div class="header"><h2>Reception</h2></div>
                 <div class="grid">
                     <div>
                         <div class="card" style="margin-bottom: 24px;" id="patient-card">
-                            <h3>1. Patient Information</h3>
+                            <h3>1. Register Patient</h3>
                             <form id="patient-form">
                                 <div class="form-group"><label>Full Name</label><input type="text" id="p_name" required placeholder="e.g., Joseph Gichuki"></div>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -170,83 +175,64 @@
                                     <div class="form-group"><label>Gender</label><select id="p_gender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
                                 </div>
                                 <div class="form-group"><label>Phone Number</label><input type="text" id="p_phone" placeholder="e.g., 0712345678"></div>
-                                <button type="submit" id="btn-register">Register Patient</button>
+                                <button type="submit" id="btn-register">Register & Proceed</button>
                             </form>
-                        </div>
-                        <div class="card hidden" id="tests-card">
-                            <h3>2. Select Tests</h3>
-                            <div class="test-list" id="test-list-container"></div>
-                            <div class="total-box"><span>Total Amount:</span><span id="total-amount">KES 0.00</span></div>
-                            <button class="success" id="btn-checkout" style="margin-top: 16px;">Generate Invoice</button>
                         </div>
                     </div>
                     <div>
-                        <div class="card hidden" id="payment-card">
-                            <h3>3. Payment & Results</h3>
-                            <div style="background: #F8FAFC; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-                                <div style="font-size: 0.9rem; color: var(--text-muted);">Patient Name</div>
-                                <div style="font-weight: 600; font-size: 1.1rem;" id="display-patient-name">-</div>
-                                <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;">Lab Number</div>
-                                <div style="font-weight: 600; color: var(--secondary);" id="display-lab-number">-</div>
-                            </div>
-                            <div class="form-group hidden" id="results-container" style="margin-bottom: 24px;">
-                                <label style="font-weight: 600; color: var(--text-main); margin-bottom: 12px; display: block;">Enter Test Results</label>
-                                <div id="results-inputs"></div>
-                            </div>
-                            <button id="btn-pay" class="success" style="margin-bottom: 12px;">Mark as Paid (M-Pesa/Cash)</button>
-                            <button id="btn-print" style="background-color: var(--primary);">🖨️ Print PDF Report</button>
-                            <button id="btn-new" style="background-color: #64748B; margin-top: 24px;">Start New Patient</button>
+                        <div class="card hidden" id="tests-card">
+                            <h3>2. Select Tests</h3>
+                            <p style="margin-bottom: 12px; font-size: 0.9rem;">Patient: <strong id="display-patient-name"></strong> <span id="display-lab-number" style="color: var(--secondary);"></span></p>
+                            <div class="test-list" id="test-list-container"></div>
+                            <div class="total-box"><span>Total:</span><span id="total-amount">KES 0.00</span></div>
+                            <button class="success" id="btn-queue" style="margin-top: 16px;">Save Order & Send to Lab</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- BILLING -->
+            <div id="tab-lab-work" class="hidden">
+                <div class="header"><h2>Pending Lab Work</h2></div>
+                <div class="card" style="margin-bottom: 24px;">
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Lab Number</th><th>Patient Name</th><th>Tests Ordered</th><th>Action</th></tr></thead>
+                            <tbody id="pending-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <div id="tab-billing" class="hidden">
-                <div class="header"><h2>Billing & Invoices</h2></div>
+                <div class="header"><h2>Billing & Reports</h2></div>
                 <div class="card">
                     <div class="table-container">
                         <table>
-                            <thead><tr><th>Invoice ID</th><th>Patient Name</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+                            <thead><tr><th>Invoice ID</th><th>Patient Name</th><th>Status</th><th>Amount</th><th>Action</th></tr></thead>
                             <tbody id="billing-table-body"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- PATIENTS -->
-            <div id="tab-patients" class="hidden">
-                <div class="header"><h2>Patients Directory</h2></div>
-                <div class="card">
-                    <div class="table-container">
-                        <table>
-                            <thead><tr><th>Lab Number</th><th>Name</th><th>Age/Gender</th><th>Phone</th><th>Registered On</th></tr></thead>
-                            <tbody id="patients-table-body"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- MANAGE TESTS -->
             <div id="tab-manage-tests" class="hidden">
-                <div class="header"><h2>Manage Lab Tests</h2></div>
+                <div class="header"><h2>Manage Tests</h2></div>
                 <div class="grid">
                     <div class="card">
                         <h3>Add New Test</h3>
                         <form id="add-test-form">
                             <div class="form-group"><label>Test Name</label><input type="text" id="t_name" required placeholder="e.g., PSA (TOTAL)"></div>
-                            <div class="form-group"><label>Price (KES)</label><input type="number" id="t_price" required placeholder="e.g., 1500"></div>
-                            <div class="form-group"><label>Category</label><input type="text" id="t_category" placeholder="e.g., Immunochemistry"></div>
-                            <div class="form-group"><label>Biological Reference Range</label><input type="text" id="t_ref" placeholder="e.g., 0 - 4 ng/ml"></div>
-                            <div class="form-group"><label>Clinical Interpretation</label><textarea id="t_interp" rows="4" placeholder="Enter the paragraph text for the report..."></textarea></div>
-                            <button type="submit" id="btn-add-test">Add Test to Catalog</button>
+                            <div class="form-group"><label>Price (KES)</label><input type="number" id="t_price" required></div>
+                            <div class="form-group"><label>Reference Range</label><input type="text" id="t_ref" placeholder="e.g., 0 - 4 ng/ml"></div>
+                            <div class="form-group"><label>Interpretation</label><textarea id="t_interp" rows="3" placeholder="Enter the clinical interpretation paragraph..."></textarea></div>
+                            <button type="submit" id="btn-add-test">Add Test</button>
                         </form>
                     </div>
                     <div class="card">
                         <h3>Current Test Catalog</h3>
                         <div class="table-container">
                             <table>
-                                <thead><tr><th>Test Name</th><th>Price</th></tr></thead>
+                                <thead><tr><th>Test Name</th><th>Price</th><th>Reference Range</th></tr></thead>
                                 <tbody id="catalog-table-body"></tbody>
                             </table>
                         </div>
@@ -254,14 +240,14 @@
                 </div>
             </div>
 
-            <!-- SETTINGS -->
             <div id="tab-settings" class="hidden">
-                <div class="header"><h2>Lab Settings</h2></div>
+                <div class="header"><h2>Settings</h2></div>
                 <div class="card" style="max-width: 600px;">
-                    <h3>Update Lab Details</h3>
                     <form id="settings-form">
-                        <div class="form-group"><label>Lab Name (Appears on PDF)</label><input type="text" id="s_lab_name" required></div>
-                        <div class="form-group"><label>Phone/Address (Appears on PDF)</label><input type="text" id="s_phone" required></div>
+                        <div class="form-group"><label>Lab Name</label><input type="text" id="s_lab_name" required></div>
+                        <div class="form-group"><label>Phone/Address</label><input type="text" id="s_phone" required></div>
+                        <div class="form-group"><label>Doctor Name</label><input type="text" id="s_doctor_name"></div>
+                        <div class="form-group"><label>Doctor Title</label><input type="text" id="s_doctor_title"></div>
                         <button type="submit" id="btn-save-settings">Save Settings</button>
                     </form>
                 </div>
@@ -269,57 +255,164 @@
         </div>
     </div>
 
+    <div id="results-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 10000; padding: 20px;">
+        <div style="background: var(--card-bg); border-radius: 12px; padding: 24px; width: 100%; max-width: 500px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+                <h3 style="font-size: 1.2rem; font-weight: 600;">Enter Results</h3>
+                <button onclick="closeModal()" style="background: none; color: var(--text-muted); border: none; width: auto; padding: 0; font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+            <p style="font-size: 0.9rem; margin-bottom: 16px; color: var(--text-muted);">Patient: <strong id="modal-patient-name" style="color: var(--text-main);"></strong></p>
+            <div id="modal-results-inputs" style="margin-bottom: 24px; max-height: 40vh; overflow-y: auto;"></div>
+            <div style="display: flex; gap: 12px;">
+                <button onclick="closeModal()" style="background-color: #64748B;">Cancel</button>
+                <button class="success" id="btn-save-modal-results">Save Results</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API_BASE = "http://127.0.0.1:8000/api/v1";
         let currentPatient = null;
-        let currentInvoice = null;
+        let activeInvoiceForResults = null;
 
         document.addEventListener("DOMContentLoaded", () => {
+            // Auto-login if token exists
             const token = localStorage.getItem("token");
-            if (token) showApp();
-        });
-
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-login'); btn.disabled = true; btn.innerText = "Authenticating...";
-            try {
-                const res = await fetch(`${API_BASE}/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-password').value })
+            if (token) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                
+                // Restore the last active tab
+                const savedTab = localStorage.getItem('activeTab') || 'dashboard';
+                // Find the nav element to highlight it
+                const navItems = document.querySelectorAll('.nav-item');
+                let activeNav = null;
+                navItems.forEach(item => {
+                    if (item.innerText.toLowerCase().includes(savedTab.replace('-', ' '))) activeNav = item;
                 });
-                if (!res.ok) throw new Error("Invalid credentials");
-                const data = await res.json();
-                localStorage.setItem("token", data.access_token);
-                showApp();
-            } catch (err) {
-                alert(err.message);
-                btn.disabled = false; btn.innerText = "Secure Login";
+                switchTab(savedTab, activeNav);
             }
+
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-login'); btn.disabled = true; btn.innerText = "Authenticating...";
+                try {
+                    const res = await fetch(`${API_BASE}/login`, {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-password').value })
+                    });
+                    if (!res.ok) throw new Error("Invalid credentials");
+                    const data = await res.json();
+                    localStorage.setItem("token", data.access_token);
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    switchTab('dashboard', document.querySelector('.nav-item'));
+                } catch (err) { alert(err.message); btn.disabled = false; btn.innerText = "Secure Login"; }
+            });
+
+            document.getElementById('patient-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-register'); btn.disabled = true; btn.innerText = "Registering...";
+                try {
+                    const res = await authFetch(`${API_BASE}/patients`, {
+                        method: 'POST', body: JSON.stringify({
+                            name: document.getElementById('p_name').value,
+                            age: document.getElementById('p_age').value,
+                            gender: document.getElementById('p_gender').value,
+                            phone: document.getElementById('p_phone').value
+                        })
+                    });
+                    if (!res.ok) throw new Error("Failed to register");
+                    currentPatient = await res.json();
+                    document.getElementById('display-patient-name').innerText = currentPatient.name;
+                    document.getElementById('display-lab-number').innerText = `(${currentPatient.lab_number})`;
+                    document.getElementById('patient-card').classList.add('hidden');
+                    document.getElementById('tests-card').classList.remove('hidden');
+                } catch (err) { showAlert(err.message, 'error'); btn.disabled = false; btn.innerText = "Register & Proceed"; }
+            });
+
+            document.getElementById('btn-queue').addEventListener('click', async () => {
+                const test_ids = Array.from(document.querySelectorAll('#test-list-container input:checked')).map(cb => cb.value);
+                if (test_ids.length === 0) return showAlert("Select at least one test", "error");
+                
+                const btn = document.getElementById('btn-queue'); btn.disabled = true; btn.innerText = "Saving...";
+                const res = await authFetch(`${API_BASE}/orders`, { method: 'POST', body: JSON.stringify({ patient_id: currentPatient.id, test_ids: test_ids }) });
+                if (res.ok) {
+                    showAlert("Order sent to Lab successfully!");
+                    document.getElementById('patient-form').reset();
+                    document.getElementById('patient-card').classList.remove('hidden');
+                    document.getElementById('tests-card').classList.add('hidden');
+                    switchTab('lab-work', null);
+                } else { btn.disabled = false; btn.innerText = "Save Order & Send to Lab"; }
+            });
+
+            document.getElementById('btn-save-modal-results').addEventListener('click', async () => {
+                const btn = document.getElementById('btn-save-modal-results'); btn.disabled = true; btn.innerText = "Saving...";
+                try {
+                    const resultsData = [];
+                    document.querySelectorAll('.modal-result-input').forEach(input => {
+                        if(input.value.trim() !== "") resultsData.push({ test_id: input.getAttribute('data-test-id'), result_value: input.value });
+                    });
+                    if (resultsData.length === 0) throw new Error("Please enter at least one result");
+                    
+                    const res = await authFetch(`${API_BASE}/lab/${activeInvoiceForResults}/results`, { method: 'POST', body: JSON.stringify(resultsData) });
+                    if (!res.ok) throw new Error("Failed to save results");
+                    
+                    showAlert("Results saved! Ready for billing.");
+                    closeModal();
+                    loadPendingOrders();
+                } catch (err) { showAlert(err.message, 'error'); } 
+                finally { btn.disabled = false; btn.innerText = "Save Results"; }
+            });
+
+            document.getElementById('add-test-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-add-test'); btn.disabled = true; btn.innerText = "Adding...";
+                const data = { 
+                    name: document.getElementById('t_name').value, price: parseFloat(document.getElementById('t_price').value), 
+                    reference_range: document.getElementById('t_ref').value, interpretation: document.getElementById('t_interp').value
+                };
+                try {
+                    const res = await authFetch(`${API_BASE}/tests`, { method: 'POST', body: JSON.stringify(data) });
+                    if (!res.ok) throw new Error("Failed to add test");
+                    showAlert(`Test added successfully!`);
+                    document.getElementById('add-test-form').reset();
+                    loadTestsForCatalog();
+                } catch (err) { showAlert(err.message, 'error'); } finally { btn.disabled = false; btn.innerText = "Add Test"; }
+            });
+
+            document.getElementById('settings-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-save-settings'); btn.disabled = true; btn.innerText = "Saving...";
+                const data = { 
+                    lab_name: document.getElementById('s_lab_name').value, 
+                    phone: document.getElementById('s_phone').value,
+                    doctor_name: document.getElementById('s_doctor_name').value,
+                    doctor_title: document.getElementById('s_doctor_title').value
+                };
+                try {
+                    const res = await authFetch(`${API_BASE}/settings`, { method: 'POST', body: JSON.stringify(data) });
+                    if (!res.ok) throw new Error("Failed to save");
+                    showAlert("Settings saved!");
+                } catch (err) { showAlert(err.message, 'error'); } finally { btn.disabled = false; btn.innerText = "Save Settings"; }
+            });
+
+            // Expose functions globally
+            window.switchTab = switchTab;
+            window.logout = logout;
+            window.openResults = openResults;
+            window.closeModal = closeModal;
+            window.calcTotal = calcTotal;
         });
 
-        function showApp() {
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('app-container').classList.remove('hidden');
-            document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            if(window.innerWidth <= 768) document.querySelector('.mobile-nav').classList.remove('hidden');
-            switchTab('dashboard', document.querySelector('.nav-item'));
-        }
-
-        function logout() {
-            localStorage.removeItem("token");
-            location.reload();
-        }
+        function logout() { localStorage.removeItem("token"); localStorage.removeItem("activeTab"); location.reload(); }
 
         async function authFetch(url, options = {}) {
-            const token = localStorage.getItem("token");
             if (!options.headers) options.headers = {};
-            options.headers["Authorization"] = `Bearer ${token}`;
-            if (options.body && !options.headers["Content-Type"]) {
-                options.headers["Content-Type"] = "application/json";
-            }
+            options.headers["Authorization"] = `Bearer ${localStorage.getItem("token")}`;
+            if (options.body) options.headers["Content-Type"] = "application/json";
             const res = await fetch(url, options);
-            if (res.status === 401) { logout(); throw new Error("Session expired"); }
+            if (res.status === 401) logout();
             return res;
         }
 
@@ -329,20 +422,29 @@
             box.innerText = msg;
             box.style.display = 'block';
             window.scrollTo(0, 0);
-            setTimeout(() => { box.style.display = 'none'; }, 4000);
+            setTimeout(() => box.style.display = 'none', 4000);
         }
 
-        async function switchTab(tabId, navElement) {
-            if (tabId === 'logout') { logout(); return; }
+        function switchTab(tabId, navElement) {
+            if (tabId === 'logout') return logout();
+            const mobileSelect = document.getElementById('mobile-tab-select');
+            if (mobileSelect) mobileSelect.value = tabId;
+            localStorage.setItem('activeTab', tabId);
+
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             if (navElement) navElement.classList.add('active');
-            document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('[id^="tab-"]').forEach(el => {
+                if (el.id !== 'tab-') el.classList.add('hidden');
+            });
+            
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) targetTab.classList.remove('hidden');
 
             if (tabId === 'dashboard') loadDashboard();
-            if (tabId === 'new-request') loadTestsForBilling();
+            if (tabId === 'reception') loadTestsForBilling();
+            if (tabId === 'lab-work') loadPendingOrders();
             if (tabId === 'billing') loadBilling();
-            if (tabId === 'patients') loadPatients();
             if (tabId === 'manage-tests') loadTestsForCatalog();
             if (tabId === 'settings') loadSettings();
         }
@@ -361,30 +463,50 @@
             const container = document.getElementById('test-list-container');
             container.innerHTML = '';
             tests.forEach(t => {
-                container.innerHTML += `<div class="test-item"><label><input type="checkbox" value="${t.id}" data-price="${t.price}" onchange="calculateTotal()"> ${t.name}</label><span style="font-weight: 600;">KES ${t.price.toLocaleString()}</span></div>`;
+                container.innerHTML += `<div class="test-item"><label><input type="checkbox" value="${t.id}" data-price="${t.price}" onchange="calcTotal()"> ${t.name}</label><strong>KES ${t.price}</strong></div>`;
             });
         }
 
-        async function loadTestsForCatalog() {
-            const res = await authFetch(`${API_BASE}/tests`);
-            const tests = await res.json();
-            const tbody = document.getElementById('catalog-table-body');
+        function calcTotal() {
+            let total = 0;
+            document.querySelectorAll('#test-list-container input:checked').forEach(cb => total += parseFloat(cb.dataset.price));
+            document.getElementById('total-amount').innerText = `KES ${total.toLocaleString()}`;
+        }
+
+        async function loadPendingOrders() {
+            const res = await authFetch(`${API_BASE}/lab/pending`);
+            const orders = await res.json();
+            const tbody = document.getElementById('pending-table-body');
             tbody.innerHTML = '';
-            tests.forEach(t => {
-                tbody.innerHTML += `<tr><td style="font-weight: 500;">${t.name}</td><td style="font-weight: 600;">${t.price.toLocaleString()}</td></tr>`;
+            if(orders.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No pending lab work.</td></tr>';
+            orders.forEach(o => {
+                tbody.innerHTML += `<tr><td style="font-weight:bold; color:var(--secondary)">${o.lab_number}</td><td>${o.patient_name}</td><td>${o.tests.join(', ')}</td><td><button style="width:auto; padding:6px 12px;" onclick='openResults("${o.invoice_id}", "${o.patient_name}")'>Enter Results</button></td></tr>`;
             });
         }
 
-        async function loadPatients() {
-            const res = await authFetch(`${API_BASE}/patients`);
-            const patients = await res.json();
-            const tbody = document.getElementById('patients-table-body');
-            tbody.innerHTML = '';
-            patients.forEach(p => {
-                const date = new Date(p.created_at).toLocaleDateString();
-                tbody.innerHTML += `<tr><td style="font-weight: 600; color: var(--secondary);">${p.lab_number}</td><td>${p.name}</td><td>${p.age || '-'} / ${p.gender || '-'}</td><td>${p.phone || '-'}</td><td>${date}</td></tr>`;
-            });
+        async function openResults(invoice_id, patient_name) {
+            activeInvoiceForResults = invoice_id;
+            document.getElementById('modal-patient-name').innerText = patient_name;
+            const pendingRes = await authFetch(`${API_BASE}/lab/pending`);
+            const pending = await pendingRes.json();
+            const order = pending.find(o => o.invoice_id === invoice_id);
+            if(!order) return showAlert("Order not found", "error");
+
+            const container = document.getElementById('modal-results-inputs');
+            container.innerHTML = '';
+            const testsRes = await authFetch(`${API_BASE}/tests`);
+            const allTests = await testsRes.json();
+            
+            for (let testName of order.tests) {
+                const testObj = allTests.find(t => t.name === testName);
+                if (testObj) {
+                    container.innerHTML += `<div style="margin-bottom: 12px;"><label style="font-weight: 500; margin-bottom: 4px; display: block;">${testObj.name}</label><input type="text" class="modal-result-input" data-test-id="${testObj.id}" placeholder="Enter Result (e.g. 3013)" style="width: 100%; padding: 10px;"></div>`;
+                }
+            }
+            document.getElementById('results-modal').classList.remove('hidden');
         }
+
+        function closeModal() { document.getElementById('results-modal').classList.add('hidden'); }
 
         async function loadBilling() {
             const res = await authFetch(`${API_BASE}/invoices`);
@@ -392,111 +514,30 @@
             const tbody = document.getElementById('billing-table-body');
             tbody.innerHTML = '';
             invoices.forEach(inv => {
-                const date = new Date(inv.created_at).toLocaleDateString();
-                const badge = inv.status === 'paid' ? '<span class="badge badge-paid">Paid</span>' : '<span class="badge badge-pending">Pending</span>';
-                tbody.innerHTML += `<tr><td style="font-family: monospace;">${inv.id.substring(0,8).toUpperCase()}</td><td style="font-weight: 500;">${inv.patient_name}</td><td>${date}</td><td style="font-weight: 600;">KES ${inv.total_amount.toLocaleString()}</td><td>${badge}</td><td><button style="width: auto; padding: 6px 12px; font-size: 0.8rem;" onclick="window.open('${API_BASE}/invoices/${inv.id}/print', '_blank')">🖨️ Print</button></td></tr>`;
+                const badge = inv.status === 'completed' ? '<span class="badge badge-completed">Completed</span>' : '<span class="badge badge-pending">Pending</span>';
+                tbody.innerHTML += `<tr><td style="font-family:monospace">${inv.id.substring(0,8).toUpperCase()}</td><td>${inv.patient_name}</td><td>${badge}</td><td>KES ${inv.total_amount.toLocaleString()}</td><td>${inv.status === 'completed' ? `<button style="width:auto; padding:6px 12px;" onclick="window.open('${API_BASE}/invoices/${inv.id}/print', '_blank')">🖨️ Print</button>` : 'Waiting for Lab'}</td></tr>`;
+            });
+        }
+
+        async function loadTestsForCatalog() {
+            const res = await authFetch(`${API_BASE}/tests`);
+            const tests = await res.json();
+            const tbody = document.getElementById('catalog-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            tests.forEach(t => {
+                tbody.innerHTML += `<tr><td style="font-weight:500;">${t.name}</td><td>KES ${t.price}</td><td>${t.reference_range || '-'}</td></tr>`;
             });
         }
 
         async function loadSettings() {
             const res = await authFetch(`${API_BASE}/settings`);
             const data = await res.json();
-            document.getElementById('s_lab_name').value = data.lab_name;
-            document.getElementById('s_phone').value = data.phone;
+            document.getElementById('s_lab_name').value = data.lab_name || '';
+            document.getElementById('s_phone').value = data.phone || '';
+            document.getElementById('s_doctor_name').value = data.doctor_name || '';
+            document.getElementById('s_doctor_title').value = data.doctor_title || '';
         }
-
-        function calculateTotal() {
-            let total = 0;
-            document.querySelectorAll('#test-list-container input[type="checkbox"]:checked').forEach(cb => total += parseFloat(cb.getAttribute('data-price')));
-            document.getElementById('total-amount').innerText = `KES ${total.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
-        }
-
-        document.getElementById('patient-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-register'); btn.disabled = true; btn.innerText = "Registering...";
-            const data = { name: document.getElementById('p_name').value, age: parseInt(document.getElementById('p_age').value) || null, gender: document.getElementById('p_gender').value, phone: document.getElementById('p_phone').value || null };
-            try {
-                const res = await authFetch(`${API_BASE}/patients`, { method: 'POST', body: JSON.stringify(data) });
-                if (!res.ok) throw new Error("Failed to register");
-                currentPatient = await res.json();
-                showAlert(`Patient ${currentPatient.name} registered! Lab No: ${currentPatient.lab_number}`);
-                document.getElementById('patient-card').classList.add('hidden');
-                document.getElementById('tests-card').classList.remove('hidden');
-            } catch (err) { showAlert(err.message, 'error'); btn.disabled = false; btn.innerText = "Register Patient"; }
-        });
-
-        document.getElementById('btn-checkout').addEventListener('click', async () => {
-            const checkboxes = document.querySelectorAll('#test-list-container input[type="checkbox"]:checked');
-            if (checkboxes.length === 0) return showAlert("Please select at least one test", "error");
-            const test_ids = Array.from(checkboxes).map(cb => cb.value);
-            const btn = document.getElementById('btn-checkout'); btn.disabled = true; btn.innerText = "Generating...";
-            try {
-                const res = await authFetch(`${API_BASE}/invoices`, { method: 'POST', body: JSON.stringify({ patient_id: currentPatient.id, test_ids: test_ids }) });
-                if (!res.ok) throw new Error("Failed to generate invoice");
-                currentInvoice = await res.json();
-                showAlert(`Invoice Generated! Total: KES ${currentInvoice.total_amount}`);
-                document.getElementById('display-patient-name').innerText = currentPatient.name;
-                document.getElementById('display-lab-number').innerText = currentPatient.lab_number;
-                const resultsContainer = document.getElementById('results-inputs');
-                resultsContainer.innerHTML = '';
-                checkboxes.forEach((cb) => {
-                    const testName = cb.parentElement.innerText.trim();
-                    resultsContainer.innerHTML += `<div style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap;"><div style="flex: 1; font-size: 0.85rem; min-width: 120px;">${testName}</div><input type="text" class="result-input" data-test-id="${cb.value}" placeholder="Result (e.g. 3013)" style="flex: 2; padding: 8px; min-width: 150px;"></div>`;
-                });
-                document.getElementById('tests-card').classList.add('hidden');
-                document.getElementById('payment-card').classList.remove('hidden');
-                document.getElementById('results-container').classList.remove('hidden');
-            } catch (err) { showAlert(err.message, 'error'); btn.disabled = false; btn.innerText = "Generate Invoice"; }
-        });
-
-        document.getElementById('btn-pay').addEventListener('click', async () => {
-            const btn = document.getElementById('btn-pay'); btn.disabled = true; btn.innerText = "Processing...";
-            try {
-                const resultsData = [];
-                document.querySelectorAll('.result-input').forEach(input => {
-                    if(input.value.trim() !== "") resultsData.push({ test_id: input.getAttribute('data-test-id'), result_value: input.value });
-                });
-                if (resultsData.length > 0) await authFetch(`${API_BASE}/invoices/${currentInvoice.id}/results`, { method: 'POST', body: JSON.stringify(resultsData) });
-                const res = await authFetch(`${API_BASE}/invoices/${currentInvoice.id}/pay`, { method: 'POST', body: JSON.stringify({ amount: currentInvoice.total_amount, method: "Cash/M-Pesa" }) });
-                if (!res.ok) throw new Error("Failed to record payment");
-                showAlert("Payment recorded and results saved successfully!");
-                btn.innerText = "Paid ✓"; btn.style.backgroundColor = "#64748B";
-                document.getElementById('btn-print').disabled = false;
-            } catch (err) { showAlert(err.message, 'error'); btn.disabled = false; btn.innerText = "Mark as Paid (M-Pesa/Cash)"; }
-        });
-
-        document.getElementById('btn-print').addEventListener('click', () => window.open(`${API_BASE}/invoices/${currentInvoice.id}/print`, '_blank'));
-        document.getElementById('btn-new').addEventListener('click', () => location.reload());
-
-        document.getElementById('add-test-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-add-test'); btn.disabled = true; btn.innerText = "Adding...";
-            const data = { 
-                name: document.getElementById('t_name').value, 
-                price: parseFloat(document.getElementById('t_price').value), 
-                category: document.getElementById('t_category').value || null,
-                reference_range: document.getElementById('t_ref').value || null,
-                interpretation: document.getElementById('t_interp').value || null
-            };
-            try {
-                const res = await authFetch(`${API_BASE}/tests`, { method: 'POST', body: JSON.stringify(data) });
-                if (!res.ok) throw new Error("Failed to add test");
-                showAlert(`Test "${data.name}" added successfully!`);
-                document.getElementById('add-test-form').reset();
-                loadTestsForCatalog();
-            } catch (err) { showAlert(err.message, 'error'); } finally { btn.disabled = false; btn.innerText = "Add Test to Catalog"; }
-        });
-
-        document.getElementById('settings-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-save-settings'); btn.disabled = true; btn.innerText = "Saving...";
-            const data = { lab_name: document.getElementById('s_lab_name').value, phone: document.getElementById('s_phone').value };
-            try {
-                const res = await authFetch(`${API_BASE}/settings`, { method: 'POST', body: JSON.stringify(data) });
-                if (!res.ok) throw new Error("Failed to save settings");
-                showAlert("Settings saved! They will appear on the next printed PDF.");
-            } catch (err) { showAlert(err.message, 'error'); } finally { btn.disabled = false; btn.innerText = "Save Settings"; }
-        });
     </script>
 </body>
 </html>
