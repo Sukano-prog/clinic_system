@@ -219,20 +219,22 @@
                 <div class="header"><h2>Manage Tests</h2></div>
                 <div class="grid">
                     <div class="card">
-                        <h3>Add New Test</h3>
+                        <h3 id="test-form-title">Add New Test</h3>
                         <form id="add-test-form">
+                            <input type="hidden" id="t_id">
                             <div class="form-group"><label>Test Name</label><input type="text" id="t_name" required placeholder="e.g., PSA (TOTAL)"></div>
                             <div class="form-group"><label>Price (KES)</label><input type="number" id="t_price" required></div>
                             <div class="form-group"><label>Reference Range</label><input type="text" id="t_ref" placeholder="e.g., 0 - 4 ng/ml"></div>
                             <div class="form-group"><label>Interpretation</label><textarea id="t_interp" rows="3" placeholder="Enter the clinical interpretation paragraph..."></textarea></div>
                             <button type="submit" id="btn-add-test">Add Test</button>
+                            <button type="button" id="btn-cancel-edit" class="hidden" style="background-color: #64748B; margin-top: 8px;" onclick="resetTestForm()">Cancel Edit</button>
                         </form>
                     </div>
                     <div class="card">
                         <h3>Current Test Catalog</h3>
                         <div class="table-container">
                             <table>
-                                <thead><tr><th>Test Name</th><th>Price</th><th>Reference Range</th></tr></thead>
+                                <thead><tr><th>Test Name</th><th>Price</th><th>Reference Range</th><th>Action</th></tr></thead>
                                 <tbody id="catalog-table-body"></tbody>
                             </table>
                         </div>
@@ -367,18 +369,36 @@
 
             document.getElementById('add-test-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const btn = document.getElementById('btn-add-test'); btn.disabled = true; btn.innerText = "Adding...";
+                const testId = document.getElementById('t_id').value;
+                const isEdit = testId !== "";
+                
+                const btn = document.getElementById('btn-add-test'); 
+                btn.disabled = true; 
+                btn.innerText = isEdit ? "Updating..." : "Adding...";
+                
                 const data = { 
-                    name: document.getElementById('t_name').value, price: parseFloat(document.getElementById('t_price').value), 
-                    reference_range: document.getElementById('t_ref').value, interpretation: document.getElementById('t_interp').value
+                    name: document.getElementById('t_name').value, 
+                    price: parseFloat(document.getElementById('t_price').value), 
+                    reference_range: document.getElementById('t_ref').value, 
+                    interpretation: document.getElementById('t_interp').value
                 };
+                
+                const url = isEdit ? `${API_BASE}/tests/${testId}` : `${API_BASE}/tests`;
+                const method = isEdit ? 'PUT' : 'POST';
+
                 try {
-                    const res = await authFetch(`${API_BASE}/tests`, { method: 'POST', body: JSON.stringify(data) });
-                    if (!res.ok) throw new Error("Failed to add test");
-                    showAlert(`Test added successfully!`);
-                    document.getElementById('add-test-form').reset();
+                    const res = await authFetch(url, { method: method, body: JSON.stringify(data) });
+                    if (!res.ok) throw new Error(isEdit ? "Failed to update test" : "Failed to add test");
+                    
+                    showAlert(isEdit ? `Test updated successfully!` : `Test added successfully!`);
+                    resetTestForm();
                     loadTestsForCatalog();
-                } catch (err) { showAlert(err.message, 'error'); } finally { btn.disabled = false; btn.innerText = "Add Test"; }
+                } catch (err) { 
+                    showAlert(err.message, 'error'); 
+                } finally { 
+                    btn.disabled = false; 
+                    btn.innerText = isEdit ? "Update Test" : "Add Test"; 
+                }
             });
 
             document.getElementById('settings-form').addEventListener('submit', async (e) => {
@@ -526,8 +546,40 @@
             if (!tbody) return;
             tbody.innerHTML = '';
             tests.forEach(t => {
-                tbody.innerHTML += `<tr><td style="font-weight:500;">${t.name}</td><td>KES ${t.price}</td><td>${t.reference_range || '-'}</td></tr>`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:500;">${t.name}</td>
+                        <td>KES ${t.price}</td>
+                        <td>${t.reference_range || '-'}</td>
+                        <td><button style="width:auto; padding:6px 12px; font-size:0.8rem; background-color: var(--warning);" onclick="editTest('${t.id}', '${t.name}', ${t.price}, '${t.reference_range || ''}', '${(t.interpretation || '').replace(/'/g, "\\'").replace(/\n/g, "\\n")}')">Edit</button></td>
+                    </tr>`;
             });
+        }
+
+        function editTest(id, name, price, ref, interp) {
+            document.getElementById('test-form-title').innerText = 'Edit Test';
+            document.getElementById('t_id').value = id;
+            document.getElementById('t_name').value = name;
+            document.getElementById('t_price').value = price;
+            document.getElementById('t_ref').value = ref;
+            document.getElementById('t_interp').value = interp;
+            
+            document.getElementById('btn-add-test').innerText = 'Update Test';
+            document.getElementById('btn-add-test').style.backgroundColor = 'var(--warning)';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            
+            // Scroll to top so user sees the form
+            document.querySelector('.main-content').scrollTo(0, 0);
+        }
+
+        function resetTestForm() {
+            document.getElementById('test-form-title').innerText = 'Add New Test';
+            document.getElementById('t_id').value = '';
+            document.getElementById('add-test-form').reset();
+            
+            document.getElementById('btn-add-test').innerText = 'Add Test';
+            document.getElementById('btn-add-test').style.backgroundColor = 'var(--secondary)';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
         }
 
         async function loadSettings() {

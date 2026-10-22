@@ -105,6 +105,24 @@ def create_test(test: TestCreate, db: Session = Depends(get_db), user: dict = De
     db.refresh(new_test)
     return new_test
 
+
+# --- UPDATE EXISTING TEST ---
+@app.put("/api/v1/tests/{test_id}", response_model=TestResponse)
+def update_test(test_id: uuid.UUID, test: TestCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    db_test = db.query(Test).filter(Test.id == test_id).first()
+    if not db_test:
+        raise HTTPException(status_code=404, detail="Test not found")
+    
+    db_test.name = test.name
+    db_test.price = test.price
+    db_test.category = test.category
+    db_test.reference_range = test.reference_range
+    db_test.interpretation = test.interpretation
+    
+    db.commit()
+    db.refresh(db_test)
+    return db_test
+
 @app.get("/api/v1/tests", response_model=List[TestResponse])
 def get_tests(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(Test).all()
