@@ -6,3 +6,5 @@ reports/
 lab_settings.json
 clinic_test.db
 seed_data.py
+node_modules/
+seed_test.py

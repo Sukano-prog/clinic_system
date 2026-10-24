@@ -265,9 +265,11 @@ def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends
         else:
             db.add(Result(invoice_id=invoice.id, test_id=res.test_id, result_value=res.result_value, reference_range=snapshot))
     
-    invoice.status = "completed" # Ready for billing/print
-    if payload.payment_method:
-        invoice.payment_method = payload.payment_method
+    VALID_METHODS = {"Cash", "M-Pesa", "Card", "Insurance"}
+    if payload.payment_method not in VALID_METHODS:
+        raise HTTPException(400, f"Invalid payment method. Must be one of: {', '.join(sorted(VALID_METHODS))}")
+    invoice.payment_method = payload.payment_method
+    invoice.status = "completed"
     db.commit()
     return {"message": "Results saved successfully"}
 
@@ -313,7 +315,7 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     day_start = datetime.datetime.combine(today, datetime.time.min, tzinfo=datetime.timezone.utc)
     day_end = day_start + datetime.timedelta(days=1)
     patients_today = db.query(Patient).filter(Patient.created_at >= day_start, Patient.created_at < day_end).count()
-    revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed").all()
+    revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed", Invoice.payment_method.isnot(None)).all()
     revenue_today = sum([float(inv.total_amount) for inv in revenue_query])
     pending_orders = db.query(Invoice).filter(Invoice.status == "pending_results").count()
     return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders}
@@ -354,7 +356,7 @@ def get_appointments(db: Session = Depends(get_db), user: dict = Depends(get_cur
 @app.get("/api/v1/analytics")
 def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     total_patients = db.query(Patient).count()
-    total_revenue_query = db.query(func.sum(Invoice.total_amount)).filter(Invoice.status == "completed").scalar()
+    total_revenue_query = db.query(func.sum(Invoice.total_amount)).filter(Invoice.status == "completed", Invoice.payment_method.isnot(None)).scalar()
     total_revenue = float(total_revenue_query) if total_revenue_query else 0.0
     total_tests = db.query(Result).count()
     
