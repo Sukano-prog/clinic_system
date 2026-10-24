@@ -52,7 +52,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 security = HTTPBearer()
 
 DEFAULT_EMAIL = os.environ["ADMIN_EMAIL"]
-DEFAULT_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "$2b$12$xmsVK9YrBn/Gd29l7q4eKe2QJG.F70cynt2XGdEbRvgtYW6S3e0Ke")
+DEFAULT_PASSWORD_HASH = os.environ["ADMIN_PASSWORD_HASH"]
 
 class LoginRequest(BaseModel):
     email: str
