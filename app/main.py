@@ -51,8 +51,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 security = HTTPBearer()
 
-DEFAULT_EMAIL = "admin@elvicare.com"
-DEFAULT_PASSWORD_HASH = get_password_hash("elvicare123")
+DEFAULT_EMAIL = os.environ["ADMIN_EMAIL"]
+DEFAULT_PASSWORD_HASH = "$2b$12$xmsVK9YrBn/Gd29l7q4eKe2QJG.F70cynt2XGdEbRvgtYW6S3e0Ke"
 
 class LoginRequest(BaseModel):
     email: str
@@ -119,10 +119,16 @@ class SettingsModel(BaseModel):
 # ENDPOINTS
 @app.post("/api/v1/patients", response_model=PatientResponse)
 def register_patient(patient: PatientCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    today = datetime.datetime.now()
+    today = datetime.datetime.now(datetime.timezone.utc)
     prefix = f"LAB-{today.year}-"
-    count_today = db.query(Patient).filter(Patient.lab_number.like(f"{prefix}%")).count()
-    lab_number = f"{prefix}{count_today + 1:04d}"
+    last = db.query(func.max(Patient.lab_number)).filter(Patient.lab_number.like(f"{prefix}%")).scalar()
+    next_num = 1
+    if last:
+        try:
+            next_num = int(last.rsplit("-", 1)[1]) + 1
+        except (ValueError, IndexError):
+            pass
+    lab_number = f"{prefix}{next_num:04d}"
     new_patient = Patient(lab_number=lab_number, name=patient.name, age=patient.age, gender=patient.gender, phone=patient.phone)
     db.add(new_patient)
     db.commit()
@@ -192,15 +198,22 @@ def create_order(invoice_data: OrderCreate, db: Session = Depends(get_db), user:
 @app.get("/api/v1/lab/pending")
 def get_pending_orders(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     orders = db.query(Invoice).filter(Invoice.status == "pending_results").all()
+    if not orders:
+        return []
+    order_ids = [o.id for o in orders]
+    patient_ids = list({o.patient_id for o in orders})
+    patients = {p.id: p for p in db.query(Patient).filter(Patient.id.in_(patient_ids)).all()}
+    items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id.in_(order_ids)).all()
+    test_ids = list({i.test_id for i in items})
+    tests = {t.id: t for t in db.query(Test).filter(Test.id.in_(test_ids)).all()}
+    items_by_invoice = {}
+    for it in items:
+        items_by_invoice.setdefault(it.invoice_id, []).append(it)
     result = []
     for order in orders:
-        patient = db.query(Patient).filter(Patient.id == order.patient_id).first()
-        items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == order.id).all()
-        test_names = []
-        for item in items:
-            test = db.query(Test).filter(Test.id == item.test_id).first()
-            if test: test_names.append(test.name)
-            
+        patient = patients.get(order.patient_id)
+        if not patient: continue
+        test_names = [tests[it.test_id].name for it in items_by_invoice.get(order.id, []) if it.test_id in tests]
         result.append({
             "invoice_id": order.id,
             "patient_name": patient.name,
@@ -217,7 +230,14 @@ def record_results(invoice_id: str, results: List[ResultCreate], db: Session = D
     if not invoice: raise HTTPException(404, "Invoice not found")
     
     for res in results:
-        db.add(Result(invoice_id=invoice.id, test_id=res.test_id, result_value=res.result_value))
+        test = db.query(Test).filter(Test.id == res.test_id).first()
+        existing = db.query(Result).filter(Result.invoice_id == invoice.id, Result.test_id == res.test_id).first()
+        snapshot = test.reference_range if test else None
+        if existing:
+            existing.result_value = res.result_value
+            existing.reference_range = snapshot
+        else:
+            db.add(Result(invoice_id=invoice.id, test_id=res.test_id, result_value=res.result_value, reference_range=snapshot))
     
     invoice.status = "completed" # Ready for billing/print
     db.commit()
@@ -236,7 +256,7 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
     return result
 
 @app.get("/api/v1/invoices/{invoice_id}/print")
-def print_report(invoice_id: str, db: Session = Depends(get_db)):
+def print_report(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     patient = db.query(Patient).filter(Patient.id == invoice.patient_id).first()
@@ -260,9 +280,11 @@ def print_report(invoice_id: str, db: Session = Depends(get_db)):
 
 @app.get("/api/v1/dashboard/stats")
 def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    today = datetime.datetime.now().date()
-    patients_today = db.query(Patient).filter(func.date(Patient.created_at) == today).count()
-    revenue_query = db.query(Invoice).filter(func.date(Invoice.created_at) == today, Invoice.status == "completed").all()
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    day_start = datetime.datetime.combine(today, datetime.time.min, tzinfo=datetime.timezone.utc)
+    day_end = day_start + datetime.timedelta(days=1)
+    patients_today = db.query(Patient).filter(Patient.created_at >= day_start, Patient.created_at < day_end).count()
+    revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed").all()
     revenue_today = sum([float(inv.total_amount) for inv in revenue_query])
     pending_orders = db.query(Invoice).filter(Invoice.status == "pending_results").count()
     return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders}
@@ -311,17 +333,22 @@ def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_curren
     monthly_data = {}
     top_tests = {}
     
-    for inv in invoices:
-        if inv.created_at:
-            # Force formatting to "Oct 2026" in Python to avoid SQL timezone issues
-            month_str = inv.created_at.strftime("%b %Y")
-            monthly_data[month_str] = monthly_data.get(month_str, 0) + float(inv.total_amount)
-            
-            items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
-            for item in items:
-                test = db.query(Test).filter(Test.id == item.test_id).first()
-                if test:
-                    top_tests[test.name] = top_tests.get(test.name, 0) + 1
+    if invoices:
+        inv_ids = [i.id for i in invoices]
+        all_items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id.in_(inv_ids)).all()
+        test_ids = list({it.test_id for it in all_items})
+        tests_by_id = {t.id: t for t in db.query(Test).filter(Test.id.in_(test_ids)).all()}
+        items_by_invoice = {}
+        for it in all_items:
+            items_by_invoice.setdefault(it.invoice_id, []).append(it)
+        for inv in invoices:
+            if inv.created_at:
+                month_str = inv.created_at.strftime("%b %Y")
+                monthly_data[month_str] = monthly_data.get(month_str, 0) + float(inv.total_amount)
+                for item in items_by_invoice.get(inv.id, []):
+                    t = tests_by_id.get(item.test_id)
+                    if t:
+                        top_tests[t.name] = top_tests.get(t.name, 0) + 1
 
     sorted_tests = dict(sorted(top_tests.items(), key=lambda item: item[1], reverse=True))
 
@@ -376,30 +403,6 @@ def export_csv(db: Session = Depends(get_db), user: dict = Depends(get_current_u
 
 
 
-class PasswordResetRequest(BaseModel):
-    email: str
-    reset_code: str
-    new_password: str
-
-# A master code you give the client to reset their password
-MASTER_RESET_CODE = "ELVICARE-RESET-2026"
-
-@app.post("/api/v1/reset-password")
-def reset_password(data: PasswordResetRequest):
-    global DEFAULT_PASSWORD_HASH
-    
-    if data.email != DEFAULT_EMAIL:
-        raise HTTPException(status_code=404, detail="Email not found")
-        
-    if data.reset_code != MASTER_RESET_CODE:
-        raise HTTPException(status_code=401, detail="Invalid reset code")
-        
-    # Update the global password hash
-    DEFAULT_PASSWORD_HASH = get_password_hash(data.new_password)
-    
-    return {"message": "Password reset successfully. You can now login."}
-
-
 @app.get("/api/v1/patients", response_model=List[PatientResponse])
 def get_patients(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(Patient).order_by(Patient.created_at.desc()).all()
@@ -419,6 +422,9 @@ def update_patient(patient_id: str, patient: PatientCreate, db: Session = Depend
 def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     db_patient = db.query(Patient).filter(Patient.id == patient_id).first()
     if not db_patient: raise HTTPException(404, "Patient not found")
+    inv_count = db.query(Invoice).filter(Invoice.patient_id == patient_id).count()
+    if inv_count > 0:
+        raise HTTPException(400, f"Cannot delete: {inv_count} invoice(s) exist. Cancel them first.")
     db.delete(db_patient)
     db.commit()
     return {"message": "Patient deleted"}
@@ -426,7 +432,3 @@ def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = 
 frontend_path = "app/frontend"
 if os.path.exists(frontend_path):
     app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
-
-@app.get("/api/v1/test-error")
-def trigger_error():
-    return 1 / 0 # Intentional crash

@@ -47,7 +47,7 @@
             <h2 class="text-2xl font-bold text-slate-800 mb-6">Lab Login</h2>
             <form id="login-form">
                 <div class="text-left mb-4"><label class="block text-sm font-medium text-slate-600 mb-1">Email</label><input type="email" id="login-email" required value="admin@elvicare.com" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
-                <div class="text-left mb-6"><label class="block text-sm font-medium text-slate-600 mb-1">Password</label><input type="password" id="login-password" required value="elvicare123" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+                <div class="text-left mb-6"><label class="block text-sm font-medium text-slate-600 mb-1">Password</label><input type="password" id="login-password" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
                 <button type="submit" id="btn-login" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md">Secure Login</button>
             </form>
         </div>
@@ -120,6 +120,7 @@
     <div id="results-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); justify-content: center; align-items: center; z-index: 10000; padding: 20px;"><div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"><div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center"><h3 class="text-lg font-bold">Enter Lab Results</h3><button onclick="closeModal()" class="text-2xl">&times;</button></div><div class="p-6"><div class="bg-blue-50 text-blue-800 px-4 py-3 rounded-lg mb-6 text-sm">Patient: <strong id="modal-patient-name"></strong></div><div id="modal-results-inputs" class="space-y-4 mb-6 max-h-[40vh] overflow-y-auto"></div><div class="form-group mb-6"><label class="block text-sm font-bold text-slate-700 mb-2">Payment Method</label><select id="payment-method" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none bg-white"><option value="Cash">Cash</option><option value="M-Pesa">M-Pesa</option><option value="Card">Card</option><option value="Insurance">Insurance</option></select></div><div class="flex gap-3 mt-8"><button onclick="closeModal()" class="flex-1 bg-slate-100 py-3 rounded-lg">Cancel</button><button id="btn-save-modal-results" class="flex-1 bg-emerald-600 text-white py-3 rounded-lg">Save Results</button></div></div></div></div>
     <script>
         const API_BASE = "http://127.0.0.1:8000/api/v1";
+        function esc(s) { return String(s ?? "").replace(/[&<>"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[c])); }
         let currentPatient = null;
         let activeInvoiceForResults = null;
         document.addEventListener("DOMContentLoaded", () => {
@@ -224,8 +225,8 @@
             const container = document.getElementById('test-list-container');
             container.innerHTML = '';
             tests.forEach(t => {
-                const isChecked = document.querySelector(`input[value="${t.id}"]`)?.checked ? 'checked' : '';
-                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${t.id}" data-price="${t.price}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded" ${isChecked}><span class="font-medium text-slate-700">${t.name}</span></div><strong class="text-slate-900">KES ${t.price}</strong></label>`;
+                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${esc(t.id)}" data-price="${esc(t.price)}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded" ${isChecked}><span class="font-medium text-slate-700">${esc(t.name)}</span></div><strong class="text-slate-900">KES ${esc(t.price)}</strong></label>`;
+                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${esc(t.id)}" data-price="${esc(t.price)}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded" ${isChecked}><span class="font-medium text-slate-700">${esc(t.name)}</span></div><strong class="text-slate-900">KES ${esc(t.price)}</strong></label>`;
             });
         }
         function filterReceptionTests() {
@@ -250,7 +251,7 @@
             tbody.innerHTML = '';
             if (!Array.isArray(patients) || patients.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">No patients found.</td></tr>'; return; }
             patients.forEach(p => {
-                tbody.innerHTML += `<tr><td class="font-bold text-blue-600">${p.lab_number}</td><td class="font-medium text-slate-800">${p.name}</td><td>${p.age || '-'} / ${p.gender || '-'}</td><td>${p.phone || '-'}</td><td class="text-right"><button class="btn-blue" onclick="editPatient('${p.id}', '${p.name}', ${p.age}, '${p.gender}', '${p.phone}')">Edit</button></td></tr>`;
+                tbody.innerHTML += `<tr><td class="font-bold text-blue-600">${esc(p.lab_number)}</td><td class="font-medium text-slate-800">${esc(p.name)}</td><td>${p.age || '-'} / ${p.gender || '-'}</td><td>${p.phone || '-'}</td><td class="text-right"><button class="btn-blue" onclick="editPatient('${esc(p.id)}')">Edit</button></td></tr>`;
             });
         }
         function filterPatients() {
@@ -262,6 +263,18 @@
             const modal = document.getElementById('edit-patient-modal'); modal.classList.remove('hidden'); modal.style.display = 'flex';
         }
         function closeEditPatientModal() { const modal = document.getElementById('edit-patient-modal'); modal.classList.add('hidden'); modal.style.display = 'none'; }
+        function editTest(id) {
+            const t = allCatalogTests.find(x => x.id === id);
+            if (!t) { alert('Test not found'); return; }
+            const newName = prompt('Test name:', t.name); if (newName === null) return;
+            const newPrice = prompt('Price (KES):', t.price); if (newPrice === null) return;
+            const newRange = prompt('Reference range:', t.reference_range || '');
+            const newInterp = prompt('Interpretation:', t.interpretation || '');
+            authFetch(`${API_BASE}/tests/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ name: newName, price: parseFloat(newPrice), category: t.category || null, reference_range: newRange || null, interpretation: newInterp || null })
+            }).then(r => { if (r.ok) { loadTestsForCatalog(); } else { alert('Save failed'); } });
+        }
         document.getElementById('edit-patient-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('e_p_id').value;
@@ -277,7 +290,7 @@
                 const appts = await res.json();
                 const tbody = document.getElementById('appt-table-body');
                 tbody.innerHTML = '';
-                appts.forEach(a => { tbody.innerHTML += `<tr><td class="font-medium text-slate-800">${a.date} at ${a.time}</td><td>${a.patient_name}</td><td>${a.phone || '-'}</td><td>${a.notes || '-'}</td></tr>`; });
+                appts.forEach(a => { tbody.innerHTML += `<tr><td class="font-medium text-slate-800">${esc(a.date)} at ${esc(a.time)}</td><td>${esc(a.patient_name)}</td><td>${a.phone || '-'}</td><td>${a.notes || '-'}</td></tr>`; });
             } catch(e) { console.log(e); }
         }
         async function loadPendingOrders() {
@@ -292,10 +305,10 @@
                     const displayDate = o.created_at ? o.created_at.substring(0, 10) : 'Today';
                     tbody.innerHTML += `<tr>
                         <td class="text-slate-500 whitespace-nowrap">${displayDate}</td>
-                        <td class="font-bold text-blue-600 whitespace-nowrap">${o.lab_number}</td>
-                        <td class="font-medium text-slate-800">${o.patient_name}</td>
-                        <td class="text-slate-600">${testList}</td>
-                        <td class="text-right"><div class="flex flex-col gap-1 items-end"><button class="btn-blue" onclick='openResults("${o.invoice_id}", "${o.patient_name}")'>Results</button><button class="btn-red" onclick="cancelOrder('${o.invoice_id}')">Cancel</button></div></td>
+                        <td class="font-medium text-slate-800">${esc(o.patient_name)}</td>
+                        <td class="font-medium text-slate-800">${esc(o.patient_name)}</td>
+                        <td class="text-right"><div class="flex flex-col gap-1 items-end"><button class="btn-blue" onclick="openResults(\x27${esc(o.invoice_id)}\x27)">Results</button><button class="btn-red" onclick="cancelOrder(\x27${esc(o.invoice_id)}\x27)">Cancel</button></div></td>
+                        <td class="text-right"><div class="flex flex-col gap-1 items-end"><button class="btn-blue" onclick='openResults('${esc(o.invoice_id)}')'>Results</button><button class="btn-red" onclick="cancelOrder('${esc(o.invoice_id)}')">Cancel</button></div></td>
                     </tr>`;
                 });
             } catch(e) { console.log(e); }
@@ -316,7 +329,7 @@
             const tbody = document.getElementById('catalog-table-body');
             tbody.innerHTML = '';
             tests.forEach(t => {
-                tbody.innerHTML += `<tr><td class="font-medium text-slate-800">${t.name}</td><td>KES ${t.price}</td><td>${t.reference_range || '-'}</td><td class="text-right"><button class="btn-blue" onclick="editTest('${t.id}', '${t.name}', ${t.price}, '${t.reference_range || ''}', '${(t.interpretation || '').replace(/'/g, "\'")}')">Edit</button></td></tr>`;
+                tbody.innerHTML += `<tr><td class="font-medium text-slate-800">${esc(t.name)}</td><td>KES ${esc(t.price)}</td><td>${esc(t.reference_range || '-')}</td><td class="text-right"><button class="btn-blue" onclick="editTest('${esc(t.id)}')">Edit</button></td></tr>`;
             });
         }
         function filterCatalog() {
@@ -340,8 +353,8 @@
                 return;
             }
             invoices.forEach(inv => {
-                const badge = inv.status === 'completed' ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>' : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-                tbody.innerHTML += `<tr><td class="font-mono text-slate-500">${inv.id.substring(0,8).toUpperCase()}</td><td class="font-medium text-slate-800">${inv.patient_name}</td><td>${badge}</td><td class="font-bold text-slate-800">KES ${inv.total_amount.toLocaleString()}</td><td class="text-right">${inv.status === 'completed' ? `<button class="btn-dark" onclick="printPDF('${inv.id}')">Print</button>` : '<span class="text-slate-400 text-xs">Waiting...</span>'}</td></tr>`;
+                tbody.innerHTML += `<tr><td class="font-mono text-slate-500">${esc(inv.id.substring(0,8).toUpperCase())}</td><td class="font-medium text-slate-800">${esc(inv.patient_name)}</td><td>${badge}</td><td class="font-bold text-slate-800">KES ${esc(inv.total_amount.toLocaleString())}</td><td class="text-right">${inv.status === "completed" ? `<button class="btn-dark" onclick="printPDF(\x27${esc(inv.id)}\x27)">Print</button>` : `<span class="text-slate-400 text-xs">Waiting...</span>`}</td></tr>`;
+                tbody.innerHTML += `<tr><td class="font-mono text-slate-500">${inv.id.substring(0,8).toUpperCase()}</td><td class="font-medium text-slate-800">${esc(inv.patient_name)}</td><td>${badge}</td><td class="font-bold text-slate-800">KES ${inv.total_amount.toLocaleString()}</td><td class="text-right">${inv.status === 'completed' ? `<button class="btn-dark" onclick="printPDF('${esc(inv.id)}')">Print</button>` : '<span class="text-slate-400 text-xs">Waiting...</span>'}</td></tr>`;
             });
         }
 
@@ -382,7 +395,8 @@
         document.getElementById('patient-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-                const res = await authFetch(`${API_BASE}/patients`, { method: 'POST', body: JSON.stringify({ name: document.getElementById('p_name').value, age: document.getElementById('p_age').value, gender: document.getElementById('p_gender').value, phone: document.getElementById('p_phone').value }) });
+                const ageVal = document.getElementById('p_age').value;
+                const res = await authFetch(`${API_BASE}/patients`, { method: 'POST', body: JSON.stringify({ name: document.getElementById('p_name').value, age: ageVal ? parseInt(ageVal) : null, gender: document.getElementById('p_gender').value, phone: document.getElementById('p_phone').value }) });
                 if (res.ok) {
                     currentPatient = await res.json();
                     document.getElementById('display-patient-name').innerText = currentPatient.name;
@@ -398,17 +412,18 @@
             const res = await authFetch(`${API_BASE}/orders`, { method: 'POST', body: JSON.stringify({ patient_id: currentPatient.id, test_ids: test_ids }) });
             if (res.ok) { showAlert("Order sent!"); document.getElementById('patient-form').reset(); document.getElementById('patient-card').classList.remove('hidden'); document.getElementById('tests-card').classList.add('hidden'); switchSubTab('laboratory', 'lab-work', null); }
         });
-        async function openResults(invoice_id, patient_name) {
+        async function openResults(invoice_id) {
             activeInvoiceForResults = invoice_id;
-            document.getElementById('modal-patient-name').innerText = patient_name;
             const pendingRes = await authFetch(`${API_BASE}/lab/pending`);
             const order = (await pendingRes.json()).find(o => o.invoice_id === invoice_id);
+            if (!order) { alert('Order not found'); return; }
+            document.getElementById('modal-patient-name').innerText = order.patient_name;
             const allTests = await (await authFetch(`${API_BASE}/tests`)).json();
             const container = document.getElementById('modal-results-inputs');
             container.innerHTML = '';
             order.tests.forEach(testName => {
                 const testObj = allTests.find(t => t.name === testName);
-                if (testObj) container.innerHTML += `<div><label class="block text-sm font-bold text-slate-700 mb-1">${testObj.name}</label><input type="text" class="modal-result-input w-full px-4 py-2 border border-slate-300 rounded-lg outline-none" data-test-id="${testObj.id}" placeholder="Enter Result"></div>`;
+                if (testObj) container.innerHTML += `<div><label class="block text-sm font-bold text-slate-700 mb-1">${esc(testObj.name)}</label><input type="text" class="modal-result-input w-full px-4 py-2 border border-slate-300 rounded-lg outline-none" data-test-id="${esc(testObj.id)}" placeholder="Enter Result"></div>`;
             });
             document.getElementById('results-modal').classList.remove('hidden');
             document.getElementById('results-modal').style.display = 'flex';
@@ -420,7 +435,7 @@
             const res = await authFetch(`${API_BASE}/lab/${activeInvoiceForResults}/results`, { method: 'POST', body: JSON.stringify(resultsData) });
             if (res.ok) { showAlert("Results saved!"); closeModal(); loadPendingOrders(); }
         });
-        function printPDF(id) { window.open(`${API_BASE}/invoices/${id}/print`, '_blank'); }
+        function printPDF(id) { const token = localStorage.getItem("token"); fetch(`${API_BASE}/invoices/${id}/print`, { headers: { "Authorization": `Bearer ${token}` } }).then(r => { if (!r.ok) throw new Error("Failed"); return r.blob(); }).then(blob => { const url = URL.createObjectURL(blob); window.open(url, "_blank"); setTimeout(() => URL.revokeObjectURL(url), 60000); }).catch(e => alert("Report failed: " + e.message)); }
     </script>
 </body>
 </html>

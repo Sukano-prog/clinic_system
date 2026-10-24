@@ -6,10 +6,14 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 import os
 import json
+import re
+from xml.sax.saxutils import escape
 
 def generate_lab_report(invoice_id, patient, invoice, results_data):
     os.makedirs("reports", exist_ok=True)
-    file_name = f"reports/report_{patient.lab_number}.pdf"
+    import datetime as _dt, uuid as _uuid
+    version_tag = _dt.datetime.now().strftime("%Y%m%d%H%M%S") + "_" + _uuid.uuid4().hex[:6]
+    file_name = f"reports/report_{patient.lab_number}_{version_tag}.pdf"
     
     doc = SimpleDocTemplate(
         file_name, pagesize=A4,
@@ -77,12 +81,24 @@ def generate_lab_report(invoice_id, patient, invoice, results_data):
     for res in results_data:
         story.append(Paragraph(f"{res['test_name'].upper()}", ParagraphStyle('TestName', parent=styles['Heading2'], fontSize=11, spaceAfter=4)))
         
-        val = str(res.get('result_value', 'N/A'))
-        val_color = colors.red if (val.replace('.', '', 1).isdigit() and float(val) > 4.0) else colors.black
+        raw_val = str(res.get('result_value', 'N/A'))
+        val = escape(raw_val)
+        # Flag red if numeric value falls outside parsed reference_range like "3.5 - 5.5" or "4.0-11.0"
+        val_color = colors.black
+        ref_range = res.get('reference_range') or ''
+        m = re.match(r'\s*([\d.]+)\s*[-–]\s*([\d.]+)', str(ref_range))
+        try:
+            fval = float(raw_val)
+            if m:
+                lo, hi = float(m.group(1)), float(m.group(2))
+                if fval < lo or fval > hi:
+                    val_color = colors.red
+        except (ValueError, TypeError):
+            pass
         
         table_data = [
             ['TEST', 'RESULT', 'REFERENCE RANGE'],
-            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), res.get('reference_range') or 'N/A']
+            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), escape(str(res.get('reference_range') or 'N/A'))]
         ]
         
         t = Table(table_data, colWidths=[3*inch, 1.5*inch, 3.1*inch])
@@ -110,7 +126,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data):
             
             # We pass the full text into a Paragraph. ReportLab will automatically wrap 
             # the text across multiple lines and pages if necessary. No slicing!
-            story.append(Paragraph(res['interpretation'], interp_style))
+            story.append(Paragraph(escape(str(res['interpretation'])), interp_style))
             story.append(Spacer(1, 15))
 
     # --- BILLING SUMMARY ---
