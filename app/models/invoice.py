@@ -7,6 +7,7 @@ from app.database import Base
 class Invoice(Base):
     __tablename__ = "invoices"
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    invoice_number = Column(String(30), unique=True, nullable=True, index=True)
     patient_id = Column(String(36), ForeignKey("patients.id"), nullable=False)
     total_amount = Column(Numeric(10, 2), nullable=False, default=0.00)
     status = Column(String(20), default="pending")

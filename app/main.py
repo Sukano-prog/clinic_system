@@ -210,7 +210,13 @@ def create_order(invoice_data: OrderCreate, db: Session = Depends(get_db), user:
         total += float(test.price)
         tests.append(test)
         
-    new_invoice = Invoice(patient_id=patient.id, total_amount=total, status="pending_results")
+    year = datetime.datetime.now(datetime.timezone.utc).year
+    last = db.query(func.max(Invoice.invoice_number)).filter(Invoice.invoice_number.like(f"INV-{year}-%")).scalar()
+    next_num = 1
+    if last:
+        try: next_num = int(last.rsplit("-", 1)[1]) + 1
+        except (ValueError, IndexError): pass
+    new_invoice = Invoice(patient_id=patient.id, invoice_number=f"INV-{year}-{next_num:04d}", total_amount=total, status="pending_results")
     db.add(new_invoice)
     db.commit()
     db.refresh(new_invoice)
@@ -280,7 +286,7 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
     for inv in invoices:
         patient = db.query(Patient).filter(Patient.id == inv.patient_id).first()
         result.append({
-            "id": inv.id, "patient_name": patient.name if patient else "Unknown",
+            "id": inv.id, "invoice_number": inv.invoice_number, "patient_name": patient.name if patient else "Unknown",
             "total_amount": float(inv.total_amount), "status": inv.status,
             "payment_method": inv.payment_method, "created_at": inv.created_at
         })

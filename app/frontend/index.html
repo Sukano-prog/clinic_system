@@ -413,7 +413,7 @@
             }
             invoices.forEach(inv => {
                 const tr = document.createElement("tr");
-                const tdId = document.createElement("td"); tdId.className = "font-mono text-slate-500"; tdId.textContent = inv.id.substring(0,8).toUpperCase();
+                const tdId = document.createElement("td"); tdId.className = "font-mono text-slate-500"; tdId.textContent = inv.invoice_number || inv.id.substring(0,8).toUpperCase();
                 const tdName = document.createElement("td"); tdName.className = "font-medium text-slate-800"; tdName.textContent = inv.patient_name || "Unknown";
                 const tdStatus = document.createElement("td");
                 const badge = document.createElement("span");
@@ -450,7 +450,8 @@
             const query = document.getElementById('billing-search').value.toLowerCase();
             const filtered = allInvoices.filter(inv => 
                 (inv.patient_name || "").toLowerCase().includes(query) || 
-                (inv.id || "").toLowerCase().includes(query)
+                (inv.id || "").toLowerCase().includes(query) ||
+                (inv.invoice_number || "").toLowerCase().includes(query)
             );
             renderBilling(filtered);
         }
