@@ -122,6 +122,7 @@
         const API_BASE = "/api/v1";
         function esc(s) { return String(s ?? "").replace(/[&<>"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[c])); }
         let currentPatient = null;
+        let printerAvailable = false;
         let activeInvoiceForResults = null;
         function showLogin() {
             const ls = document.getElementById('login-screen');
@@ -147,6 +148,12 @@
                     });
                     if (!r.ok) throw new Error("stale");
                     showApp();
+                    try {
+                        const pr = await fetch(`${API_BASE}/printer/status`, { headers: { "Authorization": `Bearer ${token}` } });
+                        const pd = await pr.json();
+                        printerAvailable = !!pd.available;
+                    } catch(e) { printerAvailable = false; }
+
                     const savedTab = localStorage.getItem('activeTab') || 'dashboard';
                     const targetNavItem = document.querySelector(`.nav-item[onclick*="'${savedTab}'"]`);
                     try { switchTab(savedTab, targetNavItem); } catch (e) { switchTab('dashboard', document.querySelector('.nav-item')); }
@@ -169,6 +176,11 @@
                 const data = await res.json();
                 localStorage.setItem("token", data.access_token);
                 showApp();
+                try {
+                    const pr = await fetch(`${API_BASE}/printer/status`, { headers: { "Authorization": `Bearer ${data.access_token}` } });
+                    const pd = await pr.json();
+                    printerAvailable = !!pd.available;
+                } catch(e) { printerAvailable = false; }
                 switchTab('dashboard', document.querySelector('.nav-item'));
             } catch (err) { alert(err.message); btn.disabled = false; btn.innerText = "Secure Login"; }
         });
@@ -402,13 +414,22 @@
             invoices.forEach(inv => {
                 const tr = document.createElement("tr");
                 const tdId = document.createElement("td"); tdId.className = "font-mono text-slate-500"; tdId.textContent = inv.id.substring(0,8).toUpperCase();
-                const tdName = document.createElement("td"); tdName.className = "font-medium text-slate-800"; tdName.textContent = inv.patient_name;
-                const tdStatus = document.createElement("td"); tdStatus.innerHTML = badge;
+                const tdName = document.createElement("td"); tdName.className = "font-medium text-slate-800"; tdName.textContent = inv.patient_name || "Unknown";
+                const tdStatus = document.createElement("td");
+                const badge = document.createElement("span");
+                if (inv.status === "completed") {
+                    badge.textContent = "Completed";
+                    badge.style.cssText = "background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600";
+                } else {
+                    badge.textContent = "Pending";
+                    badge.style.cssText = "background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600";
+                }
+                tdStatus.appendChild(badge);
                 const tdAmount = document.createElement("td"); tdAmount.className = "font-bold text-slate-800"; tdAmount.textContent = "KES " + inv.total_amount.toLocaleString();
                 const tdAct = document.createElement("td"); tdAct.className = "text-right";
                 if (inv.status === "completed") {
                     const btn = document.createElement("button");
-                    btn.className = "btn-dark"; btn.textContent = "Print";
+                    btn.className = "btn-dark"; btn.textContent = printerAvailable ? "Print" : "Download";
                     btn.addEventListener("click", () => printPDF(inv.id));
                     tdAct.appendChild(btn);
                 } else {
@@ -422,8 +443,8 @@
         function filterBilling() {
             const query = document.getElementById('billing-search').value.toLowerCase();
             const filtered = allInvoices.filter(inv => 
-                inv.patient_name.toLowerCase().includes(query) || 
-                inv.id.toLowerCase().includes(query)
+                (inv.patient_name || "").toLowerCase().includes(query) || 
+                (inv.id || "").toLowerCase().includes(query)
             );
             renderBilling(filtered);
         }
@@ -496,7 +517,38 @@
             const res = await authFetch(`${API_BASE}/lab/${activeInvoiceForResults}/results`, { method: 'POST', body: JSON.stringify(resultsData) });
             if (res.ok) { showAlert("Results saved!"); closeModal(); loadPendingOrders(); }
         });
-        function printPDF(id) { const token = localStorage.getItem("token"); fetch(`${API_BASE}/invoices/${id}/print`, { headers: { "Authorization": `Bearer ${token}` } }).then(r => { if (!r.ok) throw new Error("Failed"); return r.blob(); }).then(blob => { const url = URL.createObjectURL(blob); window.open(url, "_blank"); setTimeout(() => URL.revokeObjectURL(url), 60000); }).catch(e => alert("Report failed: " + e.message)); }
+        function printPDF(id) {
+            const token = localStorage.getItem("token");
+            fetch(`${API_BASE}/invoices/${id}/print`, { headers: { "Authorization": `Bearer ${token}` } })
+              .then(r => { if (!r.ok) throw new Error("Failed"); return r.blob(); })
+              .then(blob => {
+                const url = URL.createObjectURL(blob);
+                if (printerAvailable) {
+                    // open in hidden iframe, trigger print dialog
+                    const iframe = document.createElement("iframe");
+                    iframe.style.display = "none";
+                    iframe.src = url;
+                    iframe.onload = () => {
+                        try {
+                            iframe.contentWindow.focus();
+                            iframe.contentWindow.print();
+                        } catch (e) { window.open(url, "_blank"); }
+                        setTimeout(() => { URL.revokeObjectURL(url); iframe.remove(); }, 60000);
+                    };
+                    document.body.appendChild(iframe);
+                } else {
+                    // no printer: trigger download
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "report_" + id.substring(0,8) + ".pdf";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                }
+              })
+              .catch(e => alert("Report failed: " + e.message));
+        }
     </script>
 </body>
 </html>

@@ -20,7 +20,7 @@ from app.utils.pdf_generator import generate_lab_report
 from app.utils.auth import verify_password, get_password_hash, create_access_token, verify_token
 from pydantic import BaseModel
 from typing import List, Optional
-import uuid, datetime, os, json
+import uuid, datetime, os, json, subprocess, shutil
 
 
 class Appointment(Base):
@@ -117,6 +117,28 @@ class SettingsModel(BaseModel):
     doctor_title: Optional[str] = None
 
 # ENDPOINTS
+@app.get("/api/v1/printer/status")
+def printer_status(user: dict = Depends(get_current_user)):
+    """Returns whether a printer is available on this machine."""
+    if shutil.which("lpstat") is None:
+        return {"available": False, "reason": "CUPS not installed", "printers": [], "default": None}
+    try:
+        default = subprocess.run(["lpstat", "-d"], capture_output=True, text=True, timeout=5)
+        printers = subprocess.run(["lpstat", "-p"], capture_output=True, text=True, timeout=5)
+        has_default = default.returncode == 0 and "system default destination:" in default.stdout
+        has_any = printers.returncode == 0 and printers.stdout.strip() != ""
+        name = None
+        if has_default:
+            name = default.stdout.split("system default destination:")[-1].strip()
+        return {
+            "available": has_default or has_any,
+            "default": name,
+            "printers": [l.split()[1] for l in printers.stdout.splitlines() if l.startswith("printer")] if has_any else []
+        }
+    except Exception as e:
+        return {"available": False, "reason": str(e), "printers": [], "default": None}
+
+
 @app.post("/api/v1/patients", response_model=PatientResponse)
 def register_patient(patient: PatientCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     today = datetime.datetime.now(datetime.timezone.utc)
