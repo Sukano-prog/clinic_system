@@ -299,6 +299,7 @@ def get_appointments(db: Session = Depends(get_db), user: dict = Depends(get_cur
 
 
 
+
 @app.get("/api/v1/analytics")
 def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     total_patients = db.query(Patient).count()
@@ -306,26 +307,22 @@ def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_curren
     total_revenue = float(total_revenue_query) if total_revenue_query else 0.0
     total_tests = db.query(Result).count()
     
-    # Monthly breakdown
     invoices = db.query(Invoice).filter(Invoice.status == "completed").all()
     monthly_data = {}
-    
-    # Top Tests Breakdown
     top_tests = {}
     
     for inv in invoices:
         if inv.created_at:
+            # Force formatting to "Oct 2026" in Python to avoid SQL timezone issues
             month_str = inv.created_at.strftime("%b %Y")
             monthly_data[month_str] = monthly_data.get(month_str, 0) + float(inv.total_amount)
             
-            # Get tests for this invoice
             items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
             for item in items:
                 test = db.query(Test).filter(Test.id == item.test_id).first()
                 if test:
                     top_tests[test.name] = top_tests.get(test.name, 0) + 1
 
-    # Sort top tests
     sorted_tests = dict(sorted(top_tests.items(), key=lambda item: item[1], reverse=True))
 
     return {
