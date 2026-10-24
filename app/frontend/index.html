@@ -41,7 +41,7 @@
     </style>
 </head>
 <body>
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 p-4">
+    <div id="login-screen" class="hidden fixed inset-0 bg-slate-900 items-center justify-center z-50 p-4">
         <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md text-center">
             <img src="logo.png" alt="Logo" class="mx-auto h-24 mb-6 object-contain">
             <h2 class="text-2xl font-bold text-slate-800 mb-6">Lab Login</h2>
@@ -119,23 +119,46 @@
     <div id="edit-patient-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); justify-content: center; align-items: center; z-index: 10000; padding: 20px;"><div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"><div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center"><h3 class="text-lg font-bold">Edit Patient</h3><button onclick="closeEditPatientModal()" class="text-2xl">&times;</button></div><div class="p-6"><form id="edit-patient-form" class="space-y-4"><input type="hidden" id="e_p_id"><div><label class="block text-sm font-medium mb-1">Full Name</label><input type="text" id="e_p_name" required class="w-full px-4 py-2 border rounded-lg outline-none"></div><div class="grid grid-cols-2 gap-4"><div><label class="block text-sm font-medium mb-1">Age</label><input type="number" id="e_p_age" class="w-full px-4 py-2 border rounded-lg outline-none"></div><div><label class="block text-sm font-medium mb-1">Gender</label><select id="e_p_gender" class="w-full px-4 py-2 border rounded-lg outline-none bg-white"><option>Male</option><option>Female</option></select></div></div><div><label class="block text-sm font-medium mb-1">Phone</label><input type="text" id="e_p_phone" class="w-full px-4 py-2 border rounded-lg outline-none"></div><div class="flex gap-3 mt-6"><button type="button" onclick="closeEditPatientModal()" class="flex-1 bg-slate-100 py-3 rounded-lg">Cancel</button><button type="submit" id="btn-save-patient" class="flex-1 bg-blue-600 text-white py-3 rounded-lg">Save</button></div></form></div></div></div>
     <div id="results-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); justify-content: center; align-items: center; z-index: 10000; padding: 20px;"><div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"><div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center"><h3 class="text-lg font-bold">Enter Lab Results</h3><button onclick="closeModal()" class="text-2xl">&times;</button></div><div class="p-6"><div class="bg-blue-50 text-blue-800 px-4 py-3 rounded-lg mb-6 text-sm">Patient: <strong id="modal-patient-name"></strong></div><div id="modal-results-inputs" class="space-y-4 mb-6 max-h-[40vh] overflow-y-auto"></div><div class="form-group mb-6"><label class="block text-sm font-bold text-slate-700 mb-2">Payment Method</label><select id="payment-method" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none bg-white"><option value="Cash">Cash</option><option value="M-Pesa">M-Pesa</option><option value="Card">Card</option><option value="Insurance">Insurance</option></select></div><div class="flex gap-3 mt-8"><button onclick="closeModal()" class="flex-1 bg-slate-100 py-3 rounded-lg">Cancel</button><button id="btn-save-modal-results" class="flex-1 bg-emerald-600 text-white py-3 rounded-lg">Save Results</button></div></div></div></div>
     <script>
-        const API_BASE = "http://127.0.0.1:8000/api/v1";
+        const API_BASE = "/api/v1";
         function esc(s) { return String(s ?? "").replace(/[&<>"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[c])); }
         let currentPatient = null;
         let activeInvoiceForResults = null;
-        document.addEventListener("DOMContentLoaded", () => {
+        function showLogin() {
+            const ls = document.getElementById('login-screen');
+            ls.classList.remove('hidden');
+            ls.style.display = 'flex';
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('app-container').style.display = 'none';
+        }
+        function showApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('login-screen').style.display = 'none';
+            const app = document.getElementById('app-container');
+            app.classList.remove('hidden');
+            app.style.display = 'flex';
+        }
+        document.addEventListener("DOMContentLoaded", async () => {
             const token = localStorage.getItem("token");
             if (token) {
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('app-container').style.display = 'flex';
-                document.getElementById('app-container').classList.remove('hidden');
-                
-                // Restore the correct tab and highlight the correct sidebar link
-                const savedTab = localStorage.getItem('activeTab') || 'dashboard';
-                const targetNavItem = document.querySelector(`.nav-item[onclick*="'${savedTab}'"]`);
-                switchTab(savedTab, targetNavItem);
+                // Validate token before showing the app — avoids stale-token blank loop
+                try {
+                    const r = await fetch(`${API_BASE}/dashboard/stats`, {
+                        headers: { "Authorization": `Bearer ${token}` }
+                    });
+                    if (!r.ok) throw new Error("stale");
+                    showApp();
+                    const savedTab = localStorage.getItem('activeTab') || 'dashboard';
+                    const targetNavItem = document.querySelector(`.nav-item[onclick*="'${savedTab}'"]`);
+                    try { switchTab(savedTab, targetNavItem); } catch (e) { switchTab('dashboard', document.querySelector('.nav-item')); }
+                } catch (e) {
+                    localStorage.removeItem("token");
+                    showLogin();
+                }
+            } else {
+                showLogin();
             }
-            document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const cd = document.getElementById('current-date');
+            if (cd) cd.innerText = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         });
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -145,9 +168,7 @@
                 if (!res.ok) throw new Error("Invalid credentials");
                 const data = await res.json();
                 localStorage.setItem("token", data.access_token);
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('app-container').style.display = 'flex';
-                document.getElementById('app-container').classList.remove('hidden');
+                showApp();
                 switchTab('dashboard', document.querySelector('.nav-item'));
             } catch (err) { alert(err.message); btn.disabled = false; btn.innerText = "Secure Login"; }
         });
@@ -156,7 +177,13 @@
             if (!options.headers) options.headers = {};
             options.headers["Authorization"] = `Bearer ${localStorage.getItem("token")}`;
             if (options.body) options.headers["Content-Type"] = "application/json";
-            return await fetch(url, options);
+            const res = await fetch(url, options);
+            if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem("token");
+                showAlert("Session expired. Please log in again.", "error");
+                setTimeout(() => window.location.reload(), 1500);
+            }
+            return res;
         }
         function showAlert(msg, type = 'success') {
             const box = document.getElementById('alert-box');
@@ -168,6 +195,8 @@
             localStorage.setItem('activeTab', tabId);
             const sidebar = document.getElementById('sidebar');
             if (sidebar) sidebar.classList.remove('open');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (overlay) overlay.classList.add('hidden');
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             if (navElement) navElement.classList.add('active');
             document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
@@ -194,9 +223,15 @@
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebar-overlay');
-            sidebar.classList.toggle('open');
-            if (sidebar.classList.contains('open')) overlay.classList.remove('hidden'); else overlay.classList.add('hidden');
+            const isOpen = sidebar.classList.toggle('open');
+            if (isOpen) overlay.classList.remove('hidden'); else overlay.classList.add('hidden');
         }
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+        });
         async function loadDashboard() {
             try {
                 const res = await authFetch(`${API_BASE}/dashboard/stats`);
@@ -225,8 +260,7 @@
             const container = document.getElementById('test-list-container');
             container.innerHTML = '';
             tests.forEach(t => {
-                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${esc(t.id)}" data-price="${esc(t.price)}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded" ${isChecked}><span class="font-medium text-slate-700">${esc(t.name)}</span></div><strong class="text-slate-900">KES ${esc(t.price)}</strong></label>`;
-                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${esc(t.id)}" data-price="${esc(t.price)}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded" ${isChecked}><span class="font-medium text-slate-700">${esc(t.name)}</span></div><strong class="text-slate-900">KES ${esc(t.price)}</strong></label>`;
+                container.innerHTML += `<label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"><div class="flex items-center gap-3"><input type="checkbox" value="${esc(t.id)}" data-price="${esc(t.price)}" onchange="calcTotal()" class="w-4 h-4 text-blue-600 rounded"><span class="font-medium text-slate-700">${esc(t.name)}</span></div><strong class="text-slate-900">KES ${esc(t.price)}</strong></label>`;
             });
         }
         function filterReceptionTests() {
@@ -239,6 +273,7 @@
             document.getElementById('total-amount').innerText = `KES ${total.toLocaleString()}`;
         }
         let allPatients = [];
+        let allCatalogTests = [];
         async function loadPatients() {
             try {
                 const res = await authFetch(`${API_BASE}/patients`);
@@ -303,21 +338,33 @@
                 orders.forEach(o => {
                     const testList = o.tests.map(t => `<div class="mb-1">&bull; ${t}</div>`).join('');
                     const displayDate = o.created_at ? o.created_at.substring(0, 10) : 'Today';
-                    tbody.innerHTML += `<tr>
-                        <td class="text-slate-500 whitespace-nowrap">${displayDate}</td>
-                        <td class="font-medium text-slate-800">${esc(o.patient_name)}</td>
-                        <td class="font-medium text-slate-800">${esc(o.patient_name)}</td>
-                        <td class="text-right"><div class="flex flex-col gap-1 items-end"><button class="btn-blue" onclick="openResults(\x27${esc(o.invoice_id)}\x27)">Results</button><button class="btn-red" onclick="cancelOrder(\x27${esc(o.invoice_id)}\x27)">Cancel</button></div></td>
-                        <td class="text-right"><div class="flex flex-col gap-1 items-end"><button class="btn-blue" onclick='openResults('${esc(o.invoice_id)}')'>Results</button><button class="btn-red" onclick="cancelOrder('${esc(o.invoice_id)}')">Cancel</button></div></td>
-                    </tr>`;
+                    const btnRow = document.createElement("div");
+                    btnRow.className = "flex flex-col gap-1 items-end";
+                    const bRes = document.createElement("button");
+                    bRes.className = "btn-blue"; bRes.textContent = "Results";
+                    bRes.addEventListener("click", () => openResults(o.invoice_id));
+                    const bCan = document.createElement("button");
+                    bCan.className = "btn-red"; bCan.textContent = "Cancel";
+                    bCan.addEventListener("click", () => cancelOrder(o.invoice_id));
+                    btnRow.append(bRes, bCan);
+                    const tr = document.createElement("tr");
+                    [displayDate, esc(o.patient_name), esc(o.tests.join(", "))].forEach(txt => {
+                        const td = document.createElement("td");
+                        td.innerHTML = txt;
+                        tr.appendChild(td);
+                    });
+                    const tdAction = document.createElement("td");
+                    tdAction.appendChild(btnRow);
+                    tr.appendChild(tdAction);
+                    tbody.appendChild(tr);
                 });
             } catch(e) { console.log(e); }
         }
         function cancelOrder(id) {
             if (!confirm("Cancel this order?")) return;
-            authFetch(`${API_BASE}/invoices/${id}`, { method: 'DELETE' }).then(res => { if(res.ok) { showAlert("Cancelled."); loadPendingOrders(); } });
+            authFetch(`${API_BASE}/invoices/${id}`, { method: 'DELETE' }).then(res => { if(res.ok) { showAlert("Cancelled."); loadPendingOrders(); } else { showAlert("Failed to cancel order", "error"); } });
         }
-        let allCatalogTests = [];
+
         async function loadTestsForCatalog() {
             try {
                 const res = await authFetch(`${API_BASE}/tests`);
@@ -353,8 +400,22 @@
                 return;
             }
             invoices.forEach(inv => {
-                tbody.innerHTML += `<tr><td class="font-mono text-slate-500">${esc(inv.id.substring(0,8).toUpperCase())}</td><td class="font-medium text-slate-800">${esc(inv.patient_name)}</td><td>${badge}</td><td class="font-bold text-slate-800">KES ${esc(inv.total_amount.toLocaleString())}</td><td class="text-right">${inv.status === "completed" ? `<button class="btn-dark" onclick="printPDF(\x27${esc(inv.id)}\x27)">Print</button>` : `<span class="text-slate-400 text-xs">Waiting...</span>`}</td></tr>`;
-                tbody.innerHTML += `<tr><td class="font-mono text-slate-500">${inv.id.substring(0,8).toUpperCase()}</td><td class="font-medium text-slate-800">${esc(inv.patient_name)}</td><td>${badge}</td><td class="font-bold text-slate-800">KES ${inv.total_amount.toLocaleString()}</td><td class="text-right">${inv.status === 'completed' ? `<button class="btn-dark" onclick="printPDF('${esc(inv.id)}')">Print</button>` : '<span class="text-slate-400 text-xs">Waiting...</span>'}</td></tr>`;
+                const tr = document.createElement("tr");
+                const tdId = document.createElement("td"); tdId.className = "font-mono text-slate-500"; tdId.textContent = inv.id.substring(0,8).toUpperCase();
+                const tdName = document.createElement("td"); tdName.className = "font-medium text-slate-800"; tdName.textContent = inv.patient_name;
+                const tdStatus = document.createElement("td"); tdStatus.innerHTML = badge;
+                const tdAmount = document.createElement("td"); tdAmount.className = "font-bold text-slate-800"; tdAmount.textContent = "KES " + inv.total_amount.toLocaleString();
+                const tdAct = document.createElement("td"); tdAct.className = "text-right";
+                if (inv.status === "completed") {
+                    const btn = document.createElement("button");
+                    btn.className = "btn-dark"; btn.textContent = "Print";
+                    btn.addEventListener("click", () => printPDF(inv.id));
+                    tdAct.appendChild(btn);
+                } else {
+                    tdAct.innerHTML = '<span class="text-slate-400 text-xs">Waiting...</span>';
+                }
+                tr.append(tdId, tdName, tdStatus, tdAmount, tdAct);
+                tbody.appendChild(tr);
             });
         }
 
