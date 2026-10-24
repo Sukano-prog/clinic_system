@@ -110,6 +110,10 @@ class ResultCreate(BaseModel):
     test_id: str
     result_value: str
 
+class ResultSubmit(BaseModel):
+    results: List[ResultCreate]
+    payment_method: Optional[str] = None
+
 class SettingsModel(BaseModel):
     lab_name: str
     phone: str
@@ -247,11 +251,11 @@ def get_pending_orders(db: Session = Depends(get_db), user: dict = Depends(get_c
 
 # 3. LAB WORK: SUBMIT RESULTS
 @app.post("/api/v1/lab/{invoice_id}/results")
-def record_results(invoice_id: str, results: List[ResultCreate], db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     
-    for res in results:
+    for res in payload.results:
         test = db.query(Test).filter(Test.id == res.test_id).first()
         existing = db.query(Result).filter(Result.invoice_id == invoice.id, Result.test_id == res.test_id).first()
         snapshot = test.reference_range if test else None
@@ -262,6 +266,8 @@ def record_results(invoice_id: str, results: List[ResultCreate], db: Session = D
             db.add(Result(invoice_id=invoice.id, test_id=res.test_id, result_value=res.result_value, reference_range=snapshot))
     
     invoice.status = "completed" # Ready for billing/print
+    if payload.payment_method:
+        invoice.payment_method = payload.payment_method
     db.commit()
     return {"message": "Results saved successfully"}
 
@@ -273,7 +279,8 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
         patient = db.query(Patient).filter(Patient.id == inv.patient_id).first()
         result.append({
             "id": inv.id, "patient_name": patient.name if patient else "Unknown",
-            "total_amount": float(inv.total_amount), "status": inv.status, "created_at": inv.created_at
+            "total_amount": float(inv.total_amount), "status": inv.status,
+            "payment_method": inv.payment_method, "created_at": inv.created_at
         })
     return result
 
@@ -293,11 +300,11 @@ def print_report(invoice_id: str, db: Session = Depends(get_db), user: dict = De
         results_data.append({
             "test_name": test.name if test else "Unknown",
             "result_value": result.result_value if result else "PENDING",
-            "reference_range": test.reference_range if test else "",
+            "reference_range": result.reference_range if (result and result.reference_range) else (test.reference_range if test else ""),
             "interpretation": test.interpretation if test else ""
         })
         
-    file_path = generate_lab_report(invoice.id, patient, invoice, results_data)
+    file_path = generate_lab_report(invoice.id, patient, invoice, results_data, invoice.payment_method)
     return FileResponse(path=file_path, filename=f"{patient.lab_number}_report.pdf", media_type="application/pdf")
 
 @app.get("/api/v1/dashboard/stats")

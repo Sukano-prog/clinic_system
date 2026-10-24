@@ -9,7 +9,7 @@ import json
 import re
 from xml.sax.saxutils import escape
 
-def generate_lab_report(invoice_id, patient, invoice, results_data):
+def generate_lab_report(invoice_id, patient, invoice, results_data, payment_method=None):
     os.makedirs("reports", exist_ok=True)
     import datetime as _dt, uuid as _uuid
     version_tag = _dt.datetime.now().strftime("%Y%m%d%H%M%S") + "_" + _uuid.uuid4().hex[:6]
@@ -134,8 +134,10 @@ def generate_lab_report(invoice_id, patient, invoice, results_data):
         ["BILLING SUMMARY", ""],
         ["Total Amount:", f"KES {float(invoice.total_amount):,.2f}"],
         ["Payment Status:", invoice.status.upper()],
-        ["Balance Due:", "KES 0.00" if invoice.status == "completed" else f"KES {float(invoice.total_amount):,.2f}"]
     ]
+    if payment_method:
+        billing_data.append(["Payment Method:", payment_method])
+    billing_data.append(["Balance Due:", "KES 0.00" if invoice.status == "completed" else f"KES {float(invoice.total_amount):,.2f}"])
     
     billing_table = Table(billing_data, colWidths=[4*inch, 3.6*inch])
     billing_table.setStyle(TableStyle([

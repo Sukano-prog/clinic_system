@@ -425,6 +425,12 @@
                     badge.style.cssText = "background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600";
                 }
                 tdStatus.appendChild(badge);
+                if (inv.payment_method) {
+                    const pm = document.createElement("span");
+                    pm.textContent = inv.payment_method;
+                    pm.style.cssText = "margin-left:6px;background:#EFF6FF;color:#2563EB;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600";
+                    tdStatus.appendChild(pm);
+                }
                 const tdAmount = document.createElement("td"); tdAmount.className = "font-bold text-slate-800"; tdAmount.textContent = "KES " + inv.total_amount.toLocaleString();
                 const tdAct = document.createElement("td"); tdAct.className = "text-right";
                 if (inv.status === "completed") {
@@ -514,8 +520,14 @@
         document.getElementById('btn-save-modal-results').addEventListener('click', async () => {
             const resultsData = [];
             document.querySelectorAll('.modal-result-input').forEach(input => { if(input.value.trim() !== "") resultsData.push({ test_id: input.getAttribute('data-test-id'), result_value: input.value }); });
-            const res = await authFetch(`${API_BASE}/lab/${activeInvoiceForResults}/results`, { method: 'POST', body: JSON.stringify(resultsData) });
-            if (res.ok) { showAlert("Results saved!"); closeModal(); loadPendingOrders(); }
+            if (resultsData.length === 0) { alert("Enter at least one result"); return; }
+            const paymentMethod = document.getElementById('payment-method').value;
+            const res = await authFetch(`${API_BASE}/lab/${activeInvoiceForResults}/results`, {
+                method: 'POST',
+                body: JSON.stringify({ results: resultsData, payment_method: paymentMethod })
+            });
+            if (res.ok) { showAlert("Results saved!"); closeModal(); loadPendingOrders(); loadBilling(); }
+            else { const err = await res.json().catch(() => ({})); alert("Save failed: " + (err.detail || res.status)); }
         });
         function printPDF(id) {
             const token = localStorage.getItem("token");
