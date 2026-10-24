@@ -4,3 +4,5 @@ __pycache__/
 reports/
 .env
 lab_settings.json
+clinic_test.db
+seed_data.py

@@ -1,6 +1,13 @@
-from fastapi import FastAPI, Depends, HTTPException, Security
+from sqlalchemy import Column, String, func
+from sqlalchemy import String
+try:
+    from sqlalchemy.dialects.postgresql import UUID
+except:
+    UUID = None
+from app.database import Base
+from fastapi import FastAPI, Depends, HTTPException, Security, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -15,8 +22,33 @@ from pydantic import BaseModel
 from typing import List, Optional
 import uuid, datetime, os, json
 
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    patient_name = Column(String, nullable=False)
+    phone = Column(String, nullable=True)
+    date = Column(String, nullable=False) # e.g. '2026-10-25'
+    time = Column(String, nullable=False) # e.g. '10:30'
+    notes = Column(String, nullable=True)
+    status = Column(String, default="Scheduled")
+
+
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Elvicare Lab System", version="1.0.0")
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    # Log the error to the terminal for the developer
+    print(f"🚨 SERVER ERROR on {request.url.path}: {str(exc)}")
+    
+    # Return a clean message to the frontend
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected server error occurred. Please try again or contact support."}
+    )
+
+
 security = HTTPBearer()
 
 DEFAULT_EMAIL = "admin@elvicare.com"
@@ -46,7 +78,7 @@ class TestCreate(BaseModel):
     interpretation: Optional[str] = None
 
 class TestResponse(BaseModel):
-    id: uuid.UUID
+    id: str
     name: str
     price: float
     category: Optional[str]
@@ -61,7 +93,7 @@ class PatientCreate(BaseModel):
     phone: Optional[str] = None
 
 class PatientResponse(BaseModel):
-    id: uuid.UUID
+    id: str
     lab_number: str
     name: str
     age: Optional[int]
@@ -71,11 +103,11 @@ class PatientResponse(BaseModel):
     class Config: from_attributes = True
 
 class OrderCreate(BaseModel):
-    patient_id: uuid.UUID
-    test_ids: List[uuid.UUID]
+    patient_id: str
+    test_ids: List[str]
 
 class ResultCreate(BaseModel):
-    test_id: uuid.UUID
+    test_id: str
     result_value: str
 
 class SettingsModel(BaseModel):
@@ -97,6 +129,11 @@ def register_patient(patient: PatientCreate, db: Session = Depends(get_db), user
     db.refresh(new_patient)
     return new_patient
 
+
+@app.get("/api/v1/patients", response_model=List[PatientResponse])
+def get_patients(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    return db.query(Patient).order_by(Patient.created_at.desc()).all()
+
 @app.post("/api/v1/tests", response_model=TestResponse)
 def create_test(test: TestCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     new_test = Test(name=test.name, price=test.price, category=test.category, reference_range=test.reference_range, interpretation=test.interpretation)
@@ -108,7 +145,7 @@ def create_test(test: TestCreate, db: Session = Depends(get_db), user: dict = De
 
 # --- UPDATE EXISTING TEST ---
 @app.put("/api/v1/tests/{test_id}", response_model=TestResponse)
-def update_test(test_id: uuid.UUID, test: TestCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def update_test(test_id: str, test: TestCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     db_test = db.query(Test).filter(Test.id == test_id).first()
     if not db_test:
         raise HTTPException(status_code=404, detail="Test not found")
@@ -169,13 +206,13 @@ def get_pending_orders(db: Session = Depends(get_db), user: dict = Depends(get_c
             "patient_name": patient.name,
             "lab_number": patient.lab_number,
             "tests": test_names,
-            "created_at": order.created_at
+            "created_at": order.created_at.strftime("%Y-%m-%d %H:%M") if order.created_at else ""
         })
     return result
 
 # 3. LAB WORK: SUBMIT RESULTS
 @app.post("/api/v1/lab/{invoice_id}/results")
-def record_results(invoice_id: uuid.UUID, results: List[ResultCreate], db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def record_results(invoice_id: str, results: List[ResultCreate], db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     
@@ -199,7 +236,7 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
     return result
 
 @app.get("/api/v1/invoices/{invoice_id}/print")
-def print_report(invoice_id: uuid.UUID, db: Session = Depends(get_db)):
+def print_report(invoice_id: str, db: Session = Depends(get_db)):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     patient = db.query(Patient).filter(Patient.id == invoice.patient_id).first()
@@ -241,6 +278,158 @@ def save_settings(settings: SettingsModel, user: dict = Depends(get_current_user
     with open("lab_settings.json", "w") as f: json.dump(settings.dict(), f)
     return {"message": "Settings updated"}
 
+
+class AppointmentCreate(BaseModel):
+    patient_name: str
+    phone: Optional[str] = None
+    date: str
+    time: str
+    notes: Optional[str] = None
+
+@app.post("/api/v1/appointments")
+def create_appointment(appt: AppointmentCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    new_appt = Appointment(**appt.dict())
+    db.add(new_appt)
+    db.commit()
+    return {"message": "Appointment booked"}
+
+@app.get("/api/v1/appointments")
+def get_appointments(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    return db.query(Appointment).order_by(Appointment.date, Appointment.time).all()
+
+
+
+@app.get("/api/v1/analytics")
+def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    total_patients = db.query(Patient).count()
+    total_revenue_query = db.query(func.sum(Invoice.total_amount)).filter(Invoice.status == "completed").scalar()
+    total_revenue = float(total_revenue_query) if total_revenue_query else 0.0
+    total_tests = db.query(Result).count()
+    
+    # Monthly breakdown
+    invoices = db.query(Invoice).filter(Invoice.status == "completed").all()
+    monthly_data = {}
+    
+    # Top Tests Breakdown
+    top_tests = {}
+    
+    for inv in invoices:
+        if inv.created_at:
+            month_str = inv.created_at.strftime("%b %Y")
+            monthly_data[month_str] = monthly_data.get(month_str, 0) + float(inv.total_amount)
+            
+            # Get tests for this invoice
+            items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
+            for item in items:
+                test = db.query(Test).filter(Test.id == item.test_id).first()
+                if test:
+                    top_tests[test.name] = top_tests.get(test.name, 0) + 1
+
+    # Sort top tests
+    sorted_tests = dict(sorted(top_tests.items(), key=lambda item: item[1], reverse=True))
+
+    return {
+        "total_patients": total_patients,
+        "total_revenue": total_revenue,
+        "total_tests": total_tests,
+        "monthly_revenue": monthly_data,
+        "top_tests": sorted_tests
+    }
+
+
+@app.delete("/api/v1/invoices/{invoice_id}")
+def cancel_order(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice: raise HTTPException(404, "Order not found")
+    
+    # Delete associated items and results first
+    db.query(InvoiceItem).filter(InvoiceItem.invoice_id == invoice_id).delete()
+    db.query(Result).filter(Result.invoice_id == invoice_id).delete()
+    db.delete(invoice)
+    db.commit()
+    return {"message": "Order cancelled"}
+
+
+import csv
+from io import StringIO
+from fastapi.responses import StreamingResponse
+
+@app.get("/api/v1/reports/export-csv")
+def export_csv(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    invoices = db.query(Invoice).filter(Invoice.status == "completed").all()
+    
+    def iter_csv():
+        data = StringIO()
+        writer = csv.writer(data)
+        writer.writerow(["Invoice ID", "Date", "Patient Name", "Amount (KES)", "Status"])
+        yield data.getvalue()
+        data.seek(0)
+        data.truncate(0)
+
+        for inv in invoices:
+            patient = db.query(Patient).filter(Patient.id == inv.patient_id).first()
+            date_str = inv.created_at.strftime('%Y-%m-%d') if inv.created_at else "N/A"
+            writer.writerow([str(inv.id)[:8].upper(), date_str, patient.name if patient else "Unknown", inv.total_amount, inv.status])
+            yield data.getvalue()
+            data.seek(0)
+            data.truncate(0)
+
+    return StreamingResponse(iter_csv(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=elvicare_revenue.csv"})
+
+
+
+
+class PasswordResetRequest(BaseModel):
+    email: str
+    reset_code: str
+    new_password: str
+
+# A master code you give the client to reset their password
+MASTER_RESET_CODE = "ELVICARE-RESET-2026"
+
+@app.post("/api/v1/reset-password")
+def reset_password(data: PasswordResetRequest):
+    global DEFAULT_PASSWORD_HASH
+    
+    if data.email != DEFAULT_EMAIL:
+        raise HTTPException(status_code=404, detail="Email not found")
+        
+    if data.reset_code != MASTER_RESET_CODE:
+        raise HTTPException(status_code=401, detail="Invalid reset code")
+        
+    # Update the global password hash
+    DEFAULT_PASSWORD_HASH = get_password_hash(data.new_password)
+    
+    return {"message": "Password reset successfully. You can now login."}
+
+
+@app.get("/api/v1/patients", response_model=List[PatientResponse])
+def get_patients(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    return db.query(Patient).order_by(Patient.created_at.desc()).all()
+
+@app.put("/api/v1/patients/{patient_id}")
+def update_patient(patient_id: str, patient: PatientCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    db_patient = db.query(Patient).filter(Patient.id == patient_id).first()
+    if not db_patient: raise HTTPException(404, "Patient not found")
+    db_patient.name = patient.name
+    db_patient.age = patient.age
+    db_patient.gender = patient.gender
+    db_patient.phone = patient.phone
+    db.commit()
+    return db_patient
+
+@app.delete("/api/v1/patients/{patient_id}")
+def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    db_patient = db.query(Patient).filter(Patient.id == patient_id).first()
+    if not db_patient: raise HTTPException(404, "Patient not found")
+    db.delete(db_patient)
+    db.commit()
+    return {"message": "Patient deleted"}
+
 frontend_path = "app/frontend"
 if os.path.exists(frontend_path):
     app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
+
+@app.get("/api/v1/test-error")
+def trigger_error():
+    return 1 / 0 # Intentional crash
