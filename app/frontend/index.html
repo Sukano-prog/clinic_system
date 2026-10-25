@@ -563,6 +563,41 @@
               })
               .catch(e => alert("Report failed: " + e.message));
         }
+
+        // --- SETTINGS FORM SUBMISSION ---
+        const settingsForm = document.getElementById('settings-form');
+        if (settingsForm) {
+            settingsForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-save-settings'); 
+                btn.disabled = true; 
+                btn.innerText = "Saving...";
+                
+                const data = {
+                    lab_name: document.getElementById('s_lab_name').value,
+                    phone: document.getElementById('s_phone').value,
+                    doctor_name: document.getElementById('s_doctor_name').value,
+                    doctor_title: document.getElementById('s_doctor_title').value
+                };
+                
+                try {
+                    const res = await authFetch(`${API_BASE}/settings`, { 
+                        method: 'POST', 
+                        body: JSON.stringify(data) 
+                    });
+                    
+                    if (!res.ok) throw new Error("Failed to save settings");
+                    
+                    showAlert("Settings saved successfully!");
+                } catch (err) { 
+                    showAlert(err.message, 'error'); 
+                } finally { 
+                    btn.disabled = false; 
+                    btn.innerText = "Save Settings"; 
+                }
+            });
+        }
+    
     </script>
 </body>
 </html>
