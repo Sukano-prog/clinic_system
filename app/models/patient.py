@@ -8,6 +8,7 @@ class Patient(Base):
     __tablename__ = "patients"
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     lab_number = Column(String(50), unique=True, nullable=False, index=True)
+    id_number = Column(String(50), unique=True, nullable=True)
     name = Column(String(100), nullable=False)
     age = Column(Integer, nullable=True)
     gender = Column(String(10), nullable=True)

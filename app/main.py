@@ -88,6 +88,7 @@ class TestResponse(BaseModel):
 
 class PatientCreate(BaseModel):
     name: str
+    id_number: Optional[str] = None
     age: Optional[int] = None
     gender: Optional[str] = None
     phone: Optional[str] = None
@@ -95,6 +96,7 @@ class PatientCreate(BaseModel):
 class PatientResponse(BaseModel):
     id: str
     lab_number: str
+    id_number: Optional[str] = None
     name: str
     age: Optional[int]
     gender: Optional[str]
@@ -155,7 +157,14 @@ def register_patient(patient: PatientCreate, db: Session = Depends(get_db), user
         except (ValueError, IndexError):
             pass
     lab_number = f"{prefix}{next_num:04d}"
-    new_patient = Patient(lab_number=lab_number, name=patient.name, age=patient.age, gender=patient.gender, phone=patient.phone)
+    new_patient = Patient(
+        lab_number=lab_number, 
+        id_number=patient.id_number,
+        name=patient.name, 
+        age=patient.age, 
+        gender=patient.gender, 
+        phone=patient.phone
+    )
     db.add(new_patient)
     db.commit()
     db.refresh(new_patient)
