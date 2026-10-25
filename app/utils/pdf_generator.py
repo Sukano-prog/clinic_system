@@ -6,15 +6,12 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 import os
 import json
-import re
-from xml.sax.saxutils import escape
 
 def generate_lab_report(invoice_id, patient, invoice, results_data, payment_method=None):
     os.makedirs("reports", exist_ok=True)
-    import datetime as _dt, uuid as _uuid
-    version_tag = _dt.datetime.now().strftime("%Y%m%d%H%M%S") + "_" + _uuid.uuid4().hex[:6]
-    file_name = f"reports/report_{patient.lab_number}_{version_tag}.pdf"
+    file_name = f"reports/report_{patient.lab_number}.pdf"
     
+    # REDUCED MARGINS
     doc = SimpleDocTemplate(
         file_name, pagesize=A4,
         rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30
@@ -23,21 +20,13 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle('TitleStyle', parent=styles['Heading1'], fontSize=14, alignment=0, spaceAfter=2)
     normal_style = ParagraphStyle('NormalStyle', parent=styles['Normal'], fontSize=9, leading=12)
+    interp_style = ParagraphStyle('InterpStyle', parent=styles['Normal'], fontSize=8, leading=10, textColor=colors.HexColor("#333333"), spaceAfter=10)
     
-    # Style for the interpretation text
-    interp_style = ParagraphStyle(
-        'InterpStyle', 
-        parent=styles['Normal'], 
-        fontSize=8, 
-        leading=10, 
-        textColor=colors.HexColor("#333333"),
-        spaceAfter=10
-    )
-    
+    # Load settings
     lab_name = "ELVICARE DIAGNOSTIC LABORATORY"
-    phone = "[ADDRESS PLACEHOLDER]"
-    doctor_name = "[DOCTOR NAME]"
-    doctor_title = "[TITLE]"
+    phone = "Fortis Suites, Upper Hill, Nairobi"
+    doctor_name = "[DOCTOR NAME PLACEHOLDER]"
+    doctor_title = "[CONSULTANT TITLE PLACEHOLDER]"
     
     if os.path.exists("lab_settings.json"):
         with open("lab_settings.json", "r") as f:
@@ -63,16 +52,23 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
 
     # --- PATIENT INFO TABLE ---
     date_str = invoice.created_at.strftime('%d %B %Y') if invoice.created_at else "N/A"
+    
+    # Safely get ID Number and Age
+    id_num = getattr(patient, 'id_number', None) or "N/A"
+    age_val = getattr(patient, "age", None) or "N/A"
+    gender_val = patient.gender if patient.gender else "N/A"
+    
     patient_data = [
         [f"Patient Name: {patient.name}", f"Date: {date_str}"],
-        [f"Age: {patient.age or 'N/A'}  Gender: {patient.gender or 'N/A'}", f"Invoice #: {getattr(invoice, 'invoice_number', None) or str(invoice.id)[:8].upper()}"],
-        [f"Lab No: {patient.lab_number}  |  ID No: {getattr(patient, 'id_number', 'N/A') or 'N/A'}", ""]
+        [f"Age: {age_val}  |  Gender: {gender_val}", f"Invoice #: {str(invoice.id)[:8].upper()}"],
+        [f"Lab No: {patient.lab_number}  |  ID No: {id_num}", ""]
     ]
+    
     patient_table = Table(patient_data, colWidths=[3.8*inch, 3.8*inch])
     patient_table.setStyle(TableStyle([
         ('FONTNAME', (0,0), (-1,-1), 'Helvetica'),
         ('FONTSIZE', (0,0), (-1,-1), 9),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 2),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
     ]))
     story.append(patient_table)
     story.append(Spacer(1, 15))
@@ -81,24 +77,12 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     for res in results_data:
         story.append(Paragraph(f"{res['test_name'].upper()}", ParagraphStyle('TestName', parent=styles['Heading2'], fontSize=11, spaceAfter=4)))
         
-        raw_val = str(res.get('result_value', 'N/A'))
-        val = escape(raw_val)
-        # Flag red if numeric value falls outside parsed reference_range like "3.5 - 5.5" or "4.0-11.0"
-        val_color = colors.black
-        ref_range = res.get('reference_range') or ''
-        m = re.match(r'\s*([\d.]+)\s*[-–]\s*([\d.]+)', str(ref_range))
-        try:
-            fval = float(raw_val)
-            if m:
-                lo, hi = float(m.group(1)), float(m.group(2))
-                if fval < lo or fval > hi:
-                    val_color = colors.red
-        except (ValueError, TypeError):
-            pass
+        val = str(res.get('result_value', 'N/A'))
+        val_color = colors.red if (val.replace('.', '', 1).isdigit() and float(val) > 4.0) else colors.black
         
         table_data = [
             ['TEST', 'RESULT', 'REFERENCE RANGE'],
-            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), escape(str(res.get('reference_range') or 'N/A'))]
+            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), res.get('reference_range') or 'N/A']
         ]
         
         t = Table(table_data, colWidths=[3*inch, 1.5*inch, 3.1*inch])
@@ -119,25 +103,20 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
         story.append(t)
         story.append(Spacer(1, 10))
 
-        # --- FIXED: NO TRUNCATION ---
         if res.get('interpretation'):
             story.append(Paragraph("<b>INTERPRETATION:</b>", normal_style))
             story.append(Spacer(1, 2))
-            
-            # We pass the full text into a Paragraph. ReportLab will automatically wrap 
-            # the text across multiple lines and pages if necessary. No slicing!
-            story.append(Paragraph(escape(str(res['interpretation'])), interp_style))
+            story.append(Paragraph(res['interpretation'], interp_style))
             story.append(Spacer(1, 15))
 
     # --- BILLING SUMMARY ---
     billing_data = [
         ["BILLING SUMMARY", ""],
         ["Total Amount:", f"KES {float(invoice.total_amount):,.2f}"],
+        ["Payment Method:", (payment_method or "N/A").upper()],
         ["Payment Status:", invoice.status.upper()],
+        ["Balance Due:", "KES 0.00" if invoice.status == "completed" else f"KES {float(invoice.total_amount):,.2f}"]
     ]
-    if payment_method:
-        billing_data.append(["Payment Method:", payment_method])
-    billing_data.append(["Balance Due:", "KES 0.00" if invoice.status == "completed" else f"KES {float(invoice.total_amount):,.2f}"])
     
     billing_table = Table(billing_data, colWidths=[4*inch, 3.6*inch])
     billing_table.setStyle(TableStyle([
@@ -159,6 +138,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     story.append(Paragraph(f"<i>{doctor_name}</i>", normal_style))
     story.append(Paragraph(f"<i>{doctor_title}</i>", normal_style))
     story.append(Spacer(1, 5))
-    story.append(Paragraph("ELVICARE DIAGNOSTIC LABORATORY - FOR ANY INQUIRIES CALL 0700 000 000", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
+    story.append(Paragraph("This is a computer-generated report. No signature required.", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
+
     doc.build(story)
     return file_name
