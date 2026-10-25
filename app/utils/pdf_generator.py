@@ -66,7 +66,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     patient_data = [
         [f"Patient Name: {patient.name}", f"Date: {date_str}"],
         [f"Age: {patient.age or 'N/A'}  Gender: {patient.gender or 'N/A'}", f"Invoice #: {getattr(invoice, 'invoice_number', None) or str(invoice.id)[:8].upper()}"],
-        [f"Patient ID: {patient.lab_number}", ""]
+        [f"Lab No: {patient.lab_number}  |  ID No: {getattr(patient, 'id_number', 'N/A') or 'N/A'}", ""]
     ]
     patient_table = Table(patient_data, colWidths=[3.8*inch, 3.8*inch])
     patient_table.setStyle(TableStyle([

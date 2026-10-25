@@ -483,6 +483,39 @@ def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = 
     db.commit()
     return {"message": "Patient deleted"}
 
+
+@app.get("/api/v1/patients/{patient_id}/history")
+def get_patient_history(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    # 1. Fetch all invoices for this patient
+    invoices = db.query(Invoice).filter(Invoice.patient_id == patient_id).order_by(Invoice.created_at.desc()).all()
+    
+    history = []
+    for inv in invoices:
+        # 2. For each invoice, get the items and results
+        items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
+        tests = []
+        for item in items:
+            test = db.query(Test).filter(Test.id == item.test_id).first()
+            result = db.query(Result).filter(Result.invoice_id == inv.id, Result.test_id == item.test_id).first()
+            
+            tests.append({
+                "test_name": test.name if test else "Unknown",
+                "result": result.result_value if result else "Pending",
+                "reference": test.reference_range if test else "",
+                "interpretation": test.interpretation if test else ""
+            })
+            
+        history.append({
+            "invoice_id": inv.id,
+            "date": inv.created_at.strftime("%Y-%m-%d %H:%M") if inv.created_at else "N/A",
+            "status": inv.status,
+            "payment_method": inv.payment_method or "N/A",
+            "total_amount": float(inv.total_amount),
+            "tests": tests
+        })
+        
+    return {"patient_id": patient_id, "history": history}
+
 frontend_path = "app/frontend"
 if os.path.exists(frontend_path):
     app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
