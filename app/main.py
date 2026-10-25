@@ -324,7 +324,7 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed", Invoice.payment_method.isnot(None)).all()
     revenue_today = sum([float(inv.total_amount) for inv in revenue_query])
     pending_orders = db.query(Invoice).filter(Invoice.status == "pending_results").count()
-    return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders}
+    return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders, "pending_appointments": db.query(Appointment).count()}
 
 @app.get("/api/v1/settings")
 def get_settings(user: dict = Depends(get_current_user)):
@@ -347,10 +347,18 @@ class AppointmentCreate(BaseModel):
 
 @app.post("/api/v1/appointments")
 def create_appointment(appt: AppointmentCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    new_appt = Appointment(**appt.dict())
+    new_appt = Appointment(
+        patient_name=appt.patient_name,
+        phone=appt.phone,
+        date=appt.date,
+        time=appt.time,
+        notes=appt.notes,
+        status="Scheduled"
+    )
     db.add(new_appt)
     db.commit()
-    return {"message": "Appointment booked"}
+    db.refresh(new_appt)
+    return {"message": "Appointment booked successfully", "id": new_appt.id}
 
 @app.get("/api/v1/appointments")
 def get_appointments(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
