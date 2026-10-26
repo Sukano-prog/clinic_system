@@ -153,7 +153,6 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     story.append(Paragraph(f"<i>{doctor_name}</i>", normal_style))
     story.append(Paragraph(f"<i>{doctor_title}</i>", normal_style))
     story.append(Spacer(1, 5))
-    story.append(Paragraph(f"Tel: {phone}", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
     story.append(Paragraph("ELVICARE DIAGNOSTIC LABORATORY - FOR ANY INQUIRIES CALL 0714442952", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
 
     doc.build(story)
