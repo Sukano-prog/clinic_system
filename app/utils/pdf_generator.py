@@ -28,7 +28,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     
     # Load settings
     lab_name = "ELVICARE DIAGNOSTIC LABORATORY"
-    phone = "Fortis Suites, Upper Hill, Nairobi"
+    phone = "Fortis Suites, Upper Hill. 0714442952"
     doctor_name = "[DOCTOR NAME PLACEHOLDER]"
     doctor_title = "[CONSULTANT TITLE PLACEHOLDER]"
     
@@ -153,7 +153,8 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     story.append(Paragraph(f"<i>{doctor_name}</i>", normal_style))
     story.append(Paragraph(f"<i>{doctor_title}</i>", normal_style))
     story.append(Spacer(1, 5))
-    story.append(Paragraph("This is a computer-generated report. No signature required.", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
+    story.append(Paragraph(f"Tel: {phone}", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
+    story.append(Paragraph("ELVICARE DIAGNOSTIC LABORATORY - FOR ANY INQUIRIES CALL 0714442952", ParagraphStyle('Footer', parent=styles['Normal'], fontSize=7, textColor=colors.gray)))
 
     doc.build(story)
     return file_name
