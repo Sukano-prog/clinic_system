@@ -486,34 +486,42 @@ def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = 
 
 @app.get("/api/v1/patients/{patient_id}/history")
 def get_patient_history(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    # 1. Fetch all invoices for this patient
+    patient = db.query(Patient).filter(Patient.id == patient_id).first()
+    if not patient:
+        raise HTTPException(404, "Patient not found")
     invoices = db.query(Invoice).filter(Invoice.patient_id == patient_id).order_by(Invoice.created_at.desc()).all()
-    
+    if not invoices:
+        return {"patient_id": patient_id, "history": []}
+    inv_ids = [i.id for i in invoices]
+    all_items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id.in_(inv_ids)).all()
+    all_results = db.query(Result).filter(Result.invoice_id.in_(inv_ids)).all()
+    test_ids = list({it.test_id for it in all_items})
+    tests_by_id = {t.id: t for t in db.query(Test).filter(Test.id.in_(test_ids)).all()}
+    results_by_key = {(r.invoice_id, r.test_id): r for r in all_results}
+    items_by_invoice = {}
+    for it in all_items:
+        items_by_invoice.setdefault(it.invoice_id, []).append(it)
     history = []
     for inv in invoices:
-        # 2. For each invoice, get the items and results
-        items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
         tests = []
-        for item in items:
-            test = db.query(Test).filter(Test.id == item.test_id).first()
-            result = db.query(Result).filter(Result.invoice_id == inv.id, Result.test_id == item.test_id).first()
-            
+        for item in items_by_invoice.get(inv.id, []):
+            test = tests_by_id.get(item.test_id)
+            result = results_by_key.get((inv.id, item.test_id))
             tests.append({
                 "test_name": test.name if test else "Unknown",
                 "result": result.result_value if result else "Pending",
-                "reference": test.reference_range if test else "",
+                "reference": (result.reference_range if (result and result.reference_range) else (test.reference_range if test else "")),
                 "interpretation": test.interpretation if test else ""
             })
-            
         history.append({
             "invoice_id": inv.id,
+            "invoice_number": inv.invoice_number,
             "date": inv.created_at.strftime("%Y-%m-%d %H:%M") if inv.created_at else "N/A",
             "status": inv.status,
             "payment_method": inv.payment_method or "N/A",
             "total_amount": float(inv.total_amount),
             "tests": tests
         })
-        
     return {"patient_id": patient_id, "history": history}
 
 frontend_path = "app/frontend"

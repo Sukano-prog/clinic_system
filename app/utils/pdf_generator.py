@@ -6,10 +6,14 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 import os
 import json
+import re
+from xml.sax.saxutils import escape
 
 def generate_lab_report(invoice_id, patient, invoice, results_data, payment_method=None):
     os.makedirs("reports", exist_ok=True)
-    file_name = f"reports/report_{patient.lab_number}.pdf"
+    import datetime as _dt, uuid as _uuid
+    version_tag = _dt.datetime.now().strftime("%Y%m%d%H%M%S") + "_" + _uuid.uuid4().hex[:6]
+    file_name = f"reports/report_{patient.lab_number}_{version_tag}.pdf"
     
     # REDUCED MARGINS
     doc = SimpleDocTemplate(
@@ -60,7 +64,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     
     patient_data = [
         [f"Patient Name: {patient.name}", f"Date: {date_str}"],
-        [f"Age: {age_val}  |  Gender: {gender_val}", f"Invoice #: {str(invoice.id)[:8].upper()}"],
+        [f"Age: {age_val}  |  Gender: {gender_val}", f"Invoice #: {getattr(invoice, 'invoice_number', None) or str(invoice.id)[:8].upper()}"],
         [f"Lab No: {patient.lab_number}  |  ID No: {id_num}", ""]
     ]
     
@@ -77,12 +81,23 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     for res in results_data:
         story.append(Paragraph(f"{res['test_name'].upper()}", ParagraphStyle('TestName', parent=styles['Heading2'], fontSize=11, spaceAfter=4)))
         
-        val = str(res.get('result_value', 'N/A'))
-        val_color = colors.red if (val.replace('.', '', 1).isdigit() and float(val) > 4.0) else colors.black
+        raw_val = str(res.get('result_value', 'N/A'))
+        val = escape(raw_val)
+        val_color = colors.black
+        ref_range = res.get('reference_range') or ''
+        m = re.match(r'\s*([\d.]+)\s*[-–]\s*([\d.]+)', str(ref_range))
+        try:
+            fval = float(raw_val)
+            if m:
+                lo, hi = float(m.group(1)), float(m.group(2))
+                if fval < lo or fval > hi:
+                    val_color = colors.red
+        except (ValueError, TypeError):
+            pass
         
         table_data = [
             ['TEST', 'RESULT', 'REFERENCE RANGE'],
-            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), res.get('reference_range') or 'N/A']
+            [res['test_name'], Paragraph(f"<font color='{val_color}'><b>{val}</b></font>", normal_style), escape(str(res.get('reference_range') or 'N/A'))]
         ]
         
         t = Table(table_data, colWidths=[3*inch, 1.5*inch, 3.1*inch])
@@ -106,7 +121,7 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
         if res.get('interpretation'):
             story.append(Paragraph("<b>INTERPRETATION:</b>", normal_style))
             story.append(Spacer(1, 2))
-            story.append(Paragraph(res['interpretation'], interp_style))
+            story.append(Paragraph(escape(str(res['interpretation'])), interp_style))
             story.append(Spacer(1, 15))
 
     # --- BILLING SUMMARY ---
