@@ -524,6 +524,14 @@ def get_patient_history(patient_id: str, db: Session = Depends(get_db), user: di
         })
     return {"patient_id": patient_id, "history": history}
 
-frontend_path = "app/frontend"
-if os.path.exists(frontend_path):
-    app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
+from fastapi.responses import FileResponse
+
+@app.get("/admin")
+def serve_admin():
+    return FileResponse("app/frontend/admin.html")
+
+@app.get("/")
+def serve_website():
+    return FileResponse("app/frontend/index.html")
+
+app.mount("/assets", StaticFiles(directory="app/frontend"), name="assets")
