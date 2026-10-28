@@ -608,7 +608,10 @@ from fastapi.responses import FileResponse
 # Serve the Admin System explicitly
 @app.get("/admin")
 def serve_admin():
-    return FileResponse("app/frontend/admin.html")
+    return FileResponse(
+        "app/frontend/admin.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
 
 # Mount the assets for the admin panel (logo, css, etc.)
 app.mount("/assets", StaticFiles(directory="website"), name="assets")
