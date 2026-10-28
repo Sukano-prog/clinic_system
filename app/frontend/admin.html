@@ -834,6 +834,34 @@ document.getElementById('add-test-form').addEventListener('submit', async (e) =>
         btn.innerText = "Save Test";
     }
 });
+
+document.getElementById('appt-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-book');
+    if (btn) { btn.disabled = true; btn.innerText = "Booking..."; }
+    const data = {
+        patient_name: document.getElementById('a_name').value,
+        phone: document.getElementById('a_phone').value || null,
+        date: document.getElementById('a_date').value,
+        time: document.getElementById('a_time').value,
+        notes: document.getElementById('a_notes').value || null
+    };
+    try {
+        const res = await authFetch('/api/v1/appointments', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        if (!res.ok) throw new Error("Failed to book appointment");
+        showAlert("Appointment booked!");
+        document.getElementById('appt-form').reset();
+        if (typeof loadAppointments === 'function') loadAppointments();
+        if (typeof loadDashboard === 'function') loadDashboard();
+    } catch (err) {
+        showAlert(err.message, 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Book Appointment"; }
+    }
+});
 </script>
 
     <!-- PATIENT HISTORY MODAL -->
