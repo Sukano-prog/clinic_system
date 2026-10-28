@@ -839,7 +839,7 @@ function renderBilling(invoices) {
     const badge = inv.status === 'completed'
       ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>'
       : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printPDF(\'' + esc(inv.id) + '\')">Print</button>' : '<span class="text-slate-400 text-xs">Waiting...</span>') + '</td></tr>';
+    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printLabReport(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Lab Report</button><button type="button" class="btn-outline" onclick="printReceipt(\'' + esc(inv.id) + '\')">Receipt</button>' : '<span class="text-slate-400 text-xs">Waiting...</span>') + '</td></tr>';
   });
 }
 
@@ -848,21 +848,27 @@ function filterBilling() {
   renderBilling(allInvoices.filter(i => i.patient_name.toLowerCase().includes(q) || i.id.toLowerCase().includes(q)));
 }
 
-function printPDF(id) {
+function _downloadPDF(url, label) {
     const token = localStorage.getItem("token");
-    fetch('/api/v1/invoices/' + id + '/print', {
-        headers: { "Authorization": `Bearer ${token}` }
-    })
+    fetch(url, { headers: { "Authorization": `Bearer ${token}` } })
     .then(r => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.blob();
     })
     .then(blob => {
-        const url = URL.createObjectURL(blob);
-        window.open(url, "_blank");
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        const u = URL.createObjectURL(blob);
+        window.open(u, "_blank");
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
     })
-    .catch(e => alert("Report failed: " + e.message));
+    .catch(e => alert(label + " failed: " + e.message));
+}
+
+function printLabReport(id) {
+    _downloadPDF('/api/v1/invoices/' + id + '/lab-report', "Lab report");
+}
+
+function printReceipt(id) {
+    _downloadPDF('/api/v1/invoices/' + id + '/receipt', "Receipt");
 }
 
 // ============ REPORTS ============

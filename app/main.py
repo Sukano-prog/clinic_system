@@ -15,7 +15,7 @@ from app.models.settings import LabSettings
 from app.models.test import Test
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.result import Result
-from app.utils.pdf_generator import generate_lab_report
+from app.utils.pdf_generator import generate_lab_report, generate_receipt
 from app.utils.auth import verify_password, get_password_hash, create_access_token, verify_token
 from pydantic import BaseModel
 from typing import List, Optional
@@ -349,28 +349,47 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
         })
     return result
 
-@app.get("/api/v1/invoices/{invoice_id}/print")
-def print_report(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+@app.get("/api/v1/invoices/{invoice_id}/lab-report")
+def print_lab_report(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    """Clinical lab report — for the doctor. No billing info."""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     patient = db.query(Patient).filter(Patient.id == invoice.patient_id).first()
-    
+
     items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == invoice_id).all()
     results_data = []
-    
     for item in items:
         test = db.query(Test).filter(Test.id == item.test_id).first()
         result = db.query(Result).filter(Result.invoice_id == invoice_id, Result.test_id == item.test_id).first()
-        
         results_data.append({
             "test_name": test.name if test else "Unknown",
             "result_value": result.result_value if result else "PENDING",
             "reference_range": result.reference_range if (result and result.reference_range) else (test.reference_range if test else ""),
             "interpretation": test.interpretation if test else ""
         })
-        
-    file_path = generate_lab_report(invoice.id, patient, invoice, results_data, invoice.payment_method)
-    return FileResponse(path=file_path, filename=f"{patient.lab_number}_report.pdf", media_type="application/pdf")
+
+    file_path = generate_lab_report(patient, invoice, results_data)
+    return FileResponse(path=file_path, filename=f"{patient.lab_number}_lab_report.pdf", media_type="application/pdf")
+
+
+@app.get("/api/v1/invoices/{invoice_id}/receipt")
+def print_receipt(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    """Financial receipt — for the patient. No lab results."""
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice: raise HTTPException(404, "Invoice not found")
+    patient = db.query(Patient).filter(Patient.id == invoice.patient_id).first()
+
+    items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == invoice_id).all()
+    items_with_prices = []
+    for item in items:
+        test = db.query(Test).filter(Test.id == item.test_id).first()
+        items_with_prices.append({
+            "test_name": test.name if test else "Unknown",
+            "price": float(item.price),
+        })
+
+    file_path = generate_receipt(patient, invoice, items_with_prices)
+    return FileResponse(path=file_path, filename=f"{patient.lab_number}_receipt.pdf", media_type="application/pdf")
 
 @app.get("/api/v1/dashboard/stats")
 def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
