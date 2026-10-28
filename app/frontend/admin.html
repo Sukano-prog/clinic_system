@@ -8,7 +8,6 @@
     <!-- Inter font loaded from system -->
     <link href="/assets/tailwind.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</script>
     <style>
         * { box-sizing: border-box; }
         body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
@@ -372,7 +371,6 @@
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
 }).then(r => { if (r.ok) { loadTestsForCatalog(); } else { alert('Save failed'); } });
-        }
         document.getElementById('edit-patient-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('e_p_id').value;
