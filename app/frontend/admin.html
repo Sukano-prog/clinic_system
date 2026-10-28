@@ -370,7 +370,6 @@
     const modal = document.getElementById('test-modal');
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
-}).then(r => { if (r.ok) { loadTestsForCatalog(); } else { alert('Save failed'); } });
         document.getElementById('edit-patient-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('e_p_id').value;
