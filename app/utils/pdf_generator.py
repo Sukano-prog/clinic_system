@@ -58,6 +58,13 @@ def _header(story, lab_name, phone, styles):
     project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     logo_path = os.path.join(project_root, "website", "logo.png")
 
+    # DEBUG
+    print(f"[DEBUG] __file__ = {__file__}")
+    print(f"[DEBUG] project_root = {project_root}")
+    print(f"[DEBUG] logo_path = {logo_path}")
+    print(f"[DEBUG] logo exists = {os.path.exists(logo_path)}")
+    print(f"[DEBUG] cwd = {os.getcwd()}")
+
     if os.path.exists(logo_path):
         try:
             from PIL import Image as PILImage
