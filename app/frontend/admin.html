@@ -35,12 +35,13 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
   .sidebar { position: fixed; top: 0; left: 0; height: 100vh; transform: translateX(-100%); padding-top: 20px; }
   .sidebar.open { transform: translateX(0); box-shadow: 10px 0 25px rgba(0,0,0,0.5); }
 }
+        .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
 <!-- LOGIN SCREEN -->
-<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 p-4">
+<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center p-4" style="z-index:9999;">
   <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md text-center">
     <img src="/assets/logo.png" alt="Logo" class="mx-auto h-24 mb-6 object-contain">
     <h2 class="text-2xl font-bold text-slate-800 mb-6">Lab Login</h2>
@@ -59,7 +60,7 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
 </div>
 
 <!-- MAIN APP -->
-<div id="app-container" class="hidden">
+<div id="app-container" class="hidden" style="display:none;">
   <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden md:hidden" onclick="toggleSidebar()"></div>
   <div class="mobile-header">
     <div class="flex items-center gap-3"><img src="/assets/logo.png" alt="Logo"><h1>Elvicare</h1></div>
@@ -368,6 +369,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedTab = localStorage.getItem('activeTab') || 'dashboard';
     const savedNav = document.querySelector('.nav-item[onclick*="switchTab(\'' + savedTab + '\'"]');
     switchTab(savedTab, savedNav || document.querySelector('.nav-item'));
+  } else {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-container').style.display = 'none';
+    document.getElementById('app-container').classList.add('hidden');
   }
   const dateEl = document.getElementById('current-date');
   if (dateEl) dateEl.innerText = new Date().toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
