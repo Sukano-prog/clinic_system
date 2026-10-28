@@ -369,7 +369,12 @@ def print_lab_report(invoice_id: str, db: Session = Depends(get_db), user: dict 
         })
 
     file_path = generate_lab_report(patient, invoice, results_data)
-    return FileResponse(path=file_path, filename=f"{patient.lab_number}_lab_report.pdf", media_type="application/pdf")
+    return FileResponse(
+        path=file_path,
+        filename=f"{patient.lab_number}_lab_report.pdf",
+        media_type="application/pdf",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"}
+    )
 
 
 @app.get("/api/v1/invoices/{invoice_id}/receipt")
@@ -389,7 +394,12 @@ def print_receipt(invoice_id: str, db: Session = Depends(get_db), user: dict = D
         })
 
     file_path = generate_receipt(patient, invoice, items_with_prices)
-    return FileResponse(path=file_path, filename=f"{patient.lab_number}_receipt.pdf", media_type="application/pdf")
+    return FileResponse(
+        path=file_path,
+        filename=f"{patient.lab_number}_receipt.pdf",
+        media_type="application/pdf",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"}
+    )
 
 @app.get("/api/v1/dashboard/stats")
 def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):

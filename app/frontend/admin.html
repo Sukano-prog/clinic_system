@@ -864,11 +864,11 @@ function _downloadPDF(url, label) {
 }
 
 function printLabReport(id) {
-    _downloadPDF('/api/v1/invoices/' + id + '/lab-report', "Lab report");
+    _downloadPDF('/api/v1/invoices/' + id + '/lab-report?t=' + Date.now(), "Lab report");
 }
 
 function printReceipt(id) {
-    _downloadPDF('/api/v1/invoices/' + id + '/receipt', "Receipt");
+    _downloadPDF('/api/v1/invoices/' + id + '/receipt?t=' + Date.now(), "Receipt");
 }
 
 // ============ REPORTS ============
