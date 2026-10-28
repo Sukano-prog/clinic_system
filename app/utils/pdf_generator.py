@@ -6,6 +6,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 import os
 import json
+from app.database import SessionLocal
 import re
 from xml.sax.saxutils import escape
 
@@ -26,20 +27,26 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     normal_style = ParagraphStyle('NormalStyle', parent=styles['Normal'], fontSize=9, leading=12)
     interp_style = ParagraphStyle('InterpStyle', parent=styles['Normal'], fontSize=8, leading=10, textColor=colors.HexColor("#333333"), spaceAfter=10)
     
-    # Load settings
+    # Load settings from DB (falls back to file then hardcoded)
     lab_name = "ELVICARE DIAGNOSTIC LABORATORY"
     phone = "Fortis Suites, Upper Hill. 0714442952"
     doctor_name = "Dr. Elijah Sukano"
     doctor_title = "Consultant Pathologist"
-    
-    if os.path.exists("lab_settings.json"):
-        with open("lab_settings.json", "r") as f:
-            settings = json.load(f)
-            lab_name = settings.get("lab_name", lab_name)
-            phone = settings.get("phone", phone)
-            doctor_name = settings.get("doctor_name", doctor_name)
-            doctor_title = settings.get("doctor_title", doctor_title)
-    # env vars override everything (Render)
+    try:
+        from app.models.settings import LabSettings
+        _db = SessionLocal()
+        try:
+            row = _db.query(LabSettings).filter(LabSettings.id == "main").first()
+            if row:
+                lab_name = row.lab_name or lab_name
+                phone = row.phone or phone
+                doctor_name = row.doctor_name or doctor_name
+                doctor_title = row.doctor_title or doctor_title
+        finally:
+            _db.close()
+    except Exception:
+        pass
+    # env overrides (Render)
     lab_name = os.getenv("LAB_NAME") or lab_name
     phone = os.getenv("LAB_PHONE") or phone
     doctor_name = os.getenv("DOCTOR_NAME") or doctor_name

@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from app.database import engine, Base, get_db, SessionLocal
 from app.models.patient import Patient
+from app.models.settings import LabSettings
 from app.models.test import Test
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.result import Result
@@ -383,22 +384,35 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders, "pending_appointments": db.query(Appointment).count()}
 
 @app.get("/api/v1/settings")
-def get_settings(user: dict = Depends(get_current_user)):
-    data = {}
-    if os.path.exists("lab_settings.json"):
-        with open("lab_settings.json", "r") as f:
-            try: data = json.load(f)
-            except: data = {}
+def get_settings(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    row = db.query(LabSettings).filter(LabSettings.id == "main").first()
+    if not row:
+        row = LabSettings(
+            id="main",
+            lab_name="ELVICARE DIAGNOSTIC LABORATORY",
+            phone="Fortis Suites, Upper Hill. 0714442952",
+            doctor_name="Dr. Elijah Sukano",
+            doctor_title="Consultant Pathologist",
+        )
+        db.add(row); db.commit(); db.refresh(row)
     return {
-        "lab_name":     os.getenv("LAB_NAME")     or data.get("lab_name")     or "ELVICARE DIAGNOSTIC LABORATORY",
-        "phone":        os.getenv("LAB_PHONE")    or data.get("phone")        or "Fortis Suites, Upper Hill. 0714442952",
-        "doctor_name":  os.getenv("DOCTOR_NAME")  or data.get("doctor_name")  or "Dr. Elijah Sukano",
-        "doctor_title": os.getenv("DOCTOR_TITLE") or data.get("doctor_title") or "Consultant Pathologist",
+        "lab_name": row.lab_name,
+        "phone": row.phone,
+        "doctor_name": row.doctor_name,
+        "doctor_title": row.doctor_title,
     }
 
 @app.post("/api/v1/settings")
-def save_settings(settings: SettingsModel, user: dict = Depends(get_current_user)):
-    with open("lab_settings.json", "w") as f: json.dump(settings.dict(), f)
+def save_settings(settings: SettingsModel, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    row = db.query(LabSettings).filter(LabSettings.id == "main").first()
+    if not row:
+        row = LabSettings(id="main")
+        db.add(row)
+    row.lab_name = settings.lab_name
+    row.phone = settings.phone
+    row.doctor_name = settings.doctor_name or row.doctor_name
+    row.doctor_title = settings.doctor_title or row.doctor_title
+    db.commit()
     return {"message": "Settings updated"}
 
 
