@@ -708,7 +708,10 @@ document.getElementById('btn-save-modal-results').addEventListener('click', asyn
     });
     if (results.length === 0) throw new Error('Enter at least one result');
     const pm = document.getElementById('payment-method').value;
-    const res = await authFetch('/api/v1/lab/' + activeInvoiceForResults + '/results?payment_method=' + encodeURIComponent(pm), { method: 'POST', body: JSON.stringify(results) });
+    const res = await authFetch('/api/v1/lab/' + activeInvoiceForResults + '/results', {
+      method: 'POST',
+      body: JSON.stringify({ results: results, payment_method: pm })
+    });
     if (!res.ok) throw new Error('Failed to save results');
     showAlert('Results saved & marked as paid via ' + pm);
     closeModal();
