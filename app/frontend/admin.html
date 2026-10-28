@@ -467,7 +467,7 @@ function renderPatients(patients) {
     return;
   }
   patients.forEach(p => {
-    tbody.innerHTML += '<tr class="hover:bg-slate-50"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="editPatient(\'' + esc(p.id) + '\')">Edit</button></td></tr>';
+    tbody.innerHTML += '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openHistory(\'' + esc(p.id) + '\', \'' + esc(p.name) + '\', \'' + esc(p.lab_number) + '\')"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="event.stopPropagation(); editPatient(\'' + esc(p.id) + '\')">Edit</button></td></tr>';
   });
 }
 
@@ -802,7 +802,7 @@ function renderBilling(invoices) {
     const badge = inv.status === 'completed'
       ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>'
       : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printPDF(\'' + esc(inv.id) + '\')">Print</button>' : '<span class="text-slate-400 text-xs">Waiting...</span>') + '</td></tr>';
+    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printPDF(\'' + esc(inv.id) + '\')">Print</button>' : '<span class="text-slate-400 text-xs">Waiting...</span>') + '</td></tr>';
   });
 }
 
@@ -906,7 +906,7 @@ async function openHistory(patientId, patientName, idNumber) {
       const badge = v.status === 'completed'
         ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>'
         : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-      timeline.innerHTML += '<div class="border border-slate-200 rounded-xl p-4"><div class="flex justify-between items-center mb-3"><div class="flex items-center gap-3"><span class="text-sm font-bold text-slate-800">' + esc(v.date) + '</span>' + badge + '</div><div class="text-sm font-bold text-slate-800">KES ' + Number(v.total_amount).toLocaleString() + '</div></div><div class="space-y-2">' + testsHtml + '</div><div class="mt-3 text-xs text-slate-500 flex justify-between"><span>Payment: ' + esc(v.payment_method) + '</span><span>Invoice: ' + esc(v.invoice_id.substring(0,8).toUpperCase()) + '</span></div></div>';
+      timeline.innerHTML += '<div class="border border-slate-200 rounded-xl p-4"><div class="flex justify-between items-center mb-3"><div class="flex items-center gap-3"><span class="text-sm font-bold text-slate-800">' + esc(v.date) + '</span>' + badge + '</div><div class="text-sm font-bold text-slate-800">KES ' + Number(v.total_amount).toLocaleString() + '</div></div><div class="space-y-2">' + testsHtml + '</div><div class="mt-3 text-xs text-slate-500 flex justify-between"><span>Payment: ' + esc(v.payment_method) + '</span><span>Invoice: ' + esc(v.invoice_number || v.invoice_id.substring(0,8).toUpperCase()) + '</span></div></div>';
     });
   } catch(e) {
     timeline.innerHTML = '<p class="text-center text-red-500 py-4">Failed to load history.</p>';
