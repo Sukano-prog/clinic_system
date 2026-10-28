@@ -812,7 +812,25 @@ function filterBilling() {
 }
 
 function printPDF(id) {
-  window.open('/api/v1/invoices/' + id + '/print', '_blank');
+    const token = localStorage.getItem("token");
+    fetch('/api/v1/invoices/' + id + '/print', {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(r => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.blob();
+    })
+    .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "report_" + id.substring(0,8) + ".pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    })
+    .catch(e => alert("Report failed: " + e.message));
 }
 
 // ============ REPORTS ============
