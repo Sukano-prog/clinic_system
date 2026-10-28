@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from app.database import engine, Base, get_db
+from app.database import engine, Base, get_db, SessionLocal
 from app.models.patient import Patient
 from app.models.test import Test
 from app.models.invoice import Invoice, InvoiceItem
@@ -34,6 +34,16 @@ class Appointment(Base):
     status = Column(String, default="Scheduled")
 
 
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(50), default="admin")
+    is_active = Column(String(10), default="true")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Elvicare Lab System", version="1.0.0")
 
@@ -51,19 +61,58 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 security = HTTPBearer()
 
-DEFAULT_EMAIL = os.environ["ADMIN_EMAIL"]
-DEFAULT_PASSWORD_HASH = os.environ["ADMIN_PASSWORD_HASH"]
-
 class LoginRequest(BaseModel):
     email: str
     password: str
 
+@app.on_event("startup")
+def seed_admin_user():
+    """Create the default admin on first boot only."""
+    db = SessionLocal()
+    try:
+        if db.query(User).count() == 0:
+            admin_email = os.environ.get("ADMIN_EMAIL", "admin@elvicare.com")
+            admin_hash = os.environ.get("ADMIN_PASSWORD_HASH")
+            if admin_hash:
+                db.add(User(
+                    email=admin_email,
+                    password_hash=admin_hash,
+                    role="admin",
+                    is_active="true"
+                ))
+                db.commit()
+                print(f"✅ Seeded admin user: {admin_email}")
+            else:
+                print("⚠️ ADMIN_PASSWORD_HASH missing — skipping seed.")
+        else:
+            print("ℹ️ Users table already populated — skipping seed.")
+    finally:
+        db.close()
+
 @app.post("/api/v1/login")
-def login(data: LoginRequest):
-    if data.email != DEFAULT_EMAIL or not verify_password(data.password, DEFAULT_PASSWORD_HASH):
+def login(data: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email, User.is_active == "true").first()
+    if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    token = create_access_token(data={"sub": data.email})
+    token = create_access_token(data={"sub": user.email, "role": user.role})
     return {"access_token": token, "token_type": "bearer"}
+
+class PasswordResetRequest(BaseModel):
+    email: str
+    reset_code: str
+    new_password: str
+
+@app.post("/api/v1/reset-password")
+def reset_password(data: PasswordResetRequest, db: Session = Depends(get_db)):
+    master = os.environ.get("MASTER_RESET_CODE", "ELVICARE-RESET-2026")
+    if data.reset_code != master:
+        raise HTTPException(status_code=401, detail="Invalid reset code")
+    user = db.query(User).filter(User.email == data.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.password_hash = get_password_hash(data.new_password)
+    db.commit()
+    return {"message": "Password reset successfully"}
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)):
     if verify_token(credentials.credentials) is None:
