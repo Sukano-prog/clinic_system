@@ -1,5 +1,4 @@
-from sqlalchemy import Column, String, func
-from sqlalchemy import String
+from sqlalchemy import Column, String, func, DateTime, Integer, Numeric, ForeignKey
 try:
     from sqlalchemy.dialects.postgresql import UUID
 except:
@@ -10,7 +9,6 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app.database import engine, Base, get_db, SessionLocal
 from app.models.patient import Patient
 from app.models.test import Test
