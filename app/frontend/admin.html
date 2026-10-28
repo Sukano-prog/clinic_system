@@ -365,7 +365,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'flex';
     document.getElementById('app-container').classList.remove('hidden');
-    switchTab('dashboard', document.querySelector('.nav-item'));
+    const savedTab = localStorage.getItem('activeTab') || 'dashboard';
+    const savedNav = document.querySelector('.nav-item[onclick*="switchTab(\'' + savedTab + '\'"]');
+    switchTab(savedTab, savedNav || document.querySelector('.nav-item'));
   }
   const dateEl = document.getElementById('current-date');
   if (dateEl) dateEl.innerText = new Date().toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
@@ -374,6 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ============ TABS ============
 function switchTab(tabId, navElement) {
   if (tabId === 'logout') return logout();
+  localStorage.setItem('activeTab', tabId);
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
   if (sidebar) sidebar.classList.remove('open');
@@ -384,13 +387,14 @@ function switchTab(tabId, navElement) {
   const target = document.getElementById('tab-' + tabId);
   if (target) target.classList.remove('hidden');
   if (tabId === 'dashboard') loadDashboard();
-  if (tabId === 'care') switchSubTab('care', 'reception', null);
-  if (tabId === 'laboratory') switchSubTab('laboratory', 'lab-work', null);
-  if (tabId === 'finance') switchSubTab('finance', 'billing', null);
+  if (tabId === 'care') switchSubTab('care', localStorage.getItem('careSubTab') || 'reception', null);
+  if (tabId === 'laboratory') switchSubTab('laboratory', localStorage.getItem('laboratorySubTab') || 'lab-work', null);
+  if (tabId === 'finance') switchSubTab('finance', localStorage.getItem('financeSubTab') || 'billing', null);
   if (tabId === 'settings') loadSettings();
 }
 
 function switchSubTab(parentTab, subTabId, btnElement) {
+  localStorage.setItem(parentTab + 'SubTab', subTabId);
   document.querySelectorAll('[id^="subtab-' + parentTab + '-"]').forEach(el => el.classList.add('hidden'));
   document.querySelectorAll('.' + parentTab + '-subtab').forEach(el => {
     el.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
