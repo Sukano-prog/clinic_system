@@ -384,9 +384,17 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
 
 @app.get("/api/v1/settings")
 def get_settings(user: dict = Depends(get_current_user)):
+    data = {}
     if os.path.exists("lab_settings.json"):
-        with open("lab_settings.json", "r") as f: return json.load(f)
-    return {"lab_name": "ELVICARE DIAGNOSTIC LABORATORY", "phone": "Fortis Suites, Upper Hill", "doctor_name": "[DOCTOR NAME]", "doctor_title": "[CONSULTANT TITLE]"}
+        with open("lab_settings.json", "r") as f:
+            try: data = json.load(f)
+            except: data = {}
+    return {
+        "lab_name":     os.getenv("LAB_NAME")     or data.get("lab_name")     or "ELVICARE DIAGNOSTIC LABORATORY",
+        "phone":        os.getenv("LAB_PHONE")    or data.get("phone")        or "Fortis Suites, Upper Hill. 0714442952",
+        "doctor_name":  os.getenv("DOCTOR_NAME")  or data.get("doctor_name")  or "Dr. Elijah Sukano",
+        "doctor_title": os.getenv("DOCTOR_TITLE") or data.get("doctor_title") or "Consultant Pathologist",
+    }
 
 @app.post("/api/v1/settings")
 def save_settings(settings: SettingsModel, user: dict = Depends(get_current_user)):

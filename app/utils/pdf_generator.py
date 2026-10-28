@@ -29,8 +29,8 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
     # Load settings
     lab_name = "ELVICARE DIAGNOSTIC LABORATORY"
     phone = "Fortis Suites, Upper Hill. 0714442952"
-    doctor_name = "[DOCTOR NAME PLACEHOLDER]"
-    doctor_title = "[CONSULTANT TITLE PLACEHOLDER]"
+    doctor_name = "Dr. Elijah Sukano"
+    doctor_title = "Consultant Pathologist"
     
     if os.path.exists("lab_settings.json"):
         with open("lab_settings.json", "r") as f:
@@ -39,6 +39,11 @@ def generate_lab_report(invoice_id, patient, invoice, results_data, payment_meth
             phone = settings.get("phone", phone)
             doctor_name = settings.get("doctor_name", doctor_name)
             doctor_title = settings.get("doctor_title", doctor_title)
+    # env vars override everything (Render)
+    lab_name = os.getenv("LAB_NAME") or lab_name
+    phone = os.getenv("LAB_PHONE") or phone
+    doctor_name = os.getenv("DOCTOR_NAME") or doctor_name
+    doctor_title = os.getenv("DOCTOR_TITLE") or doctor_title
 
     story = []
 
