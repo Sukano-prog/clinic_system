@@ -55,11 +55,25 @@ def _styles():
 
 
 def _header(story, lab_name, phone, styles):
-    logo_path = "app/frontend/logo.png"
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    logo_path = os.path.join(project_root, "website", "logo.png")
+
     if os.path.exists(logo_path):
-        img = Image(logo_path, width=0.8*inch, height=0.8*inch)
-        img.hAlign = 'LEFT'
-        story.append(img)
+        try:
+            from PIL import Image as PILImage
+            pil_img = PILImage.open(logo_path)
+            w, h = pil_img.size
+            aspect = w / h if h else 1
+            target_h = 0.7 * inch
+            target_w = target_h * aspect
+            img = Image(logo_path, width=target_w, height=target_h)
+            img.hAlign = 'LEFT'
+            story.append(img)
+        except Exception as e:
+            print(f"[WARN] Logo found but failed to load: {e}")
+    else:
+        print(f"[WARN] Logo not found at {logo_path}")
+
     story.append(Spacer(1, 5))
     story.append(Paragraph(lab_name.upper(), styles["title"]))
     story.append(Paragraph(phone, styles["normal"]))
