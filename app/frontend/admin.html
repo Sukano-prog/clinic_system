@@ -447,13 +447,31 @@ async function loadDashboard() {
     const ctx = document.getElementById('revenueChart');
     if (ctx) {
       if (Chart.getChart(ctx)) Chart.getChart(ctx).destroy();
+      const weekly = stats.weekly_revenue || [];
+      const labels = weekly.length ? weekly.map(w => w.date) : ['No Data'];
+      const values = weekly.length ? weekly.map(w => w.revenue) : [0];
       new Chart(ctx, {
         type: 'line',
         data: {
-          labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-          datasets: [{ label: 'Revenue', data: [0,0,0,0,0,0,0], borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.1)', borderWidth: 3, tension: 0.4, fill: true }]
+          labels: labels,
+          datasets: [{
+            label: 'Revenue (KES)',
+            data: values,
+            borderColor: '#3B82F6',
+            backgroundColor: 'rgba(59,130,246,0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { callback: v => 'KES ' + v.toLocaleString() } } }
+        }
       });
     }
   } catch(e) { console.log(e); }

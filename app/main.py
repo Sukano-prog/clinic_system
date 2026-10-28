@@ -381,7 +381,27 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed", Invoice.payment_method.isnot(None)).all()
     revenue_today = sum([float(inv.total_amount) for inv in revenue_query])
     pending_orders = db.query(Invoice).filter(Invoice.status == "pending_results").count()
-    return {"patients_today": patients_today, "revenue_today": revenue_today, "pending_invoices": pending_orders, "pending_appointments": db.query(Appointment).count()}
+
+    # Last 7 days revenue (including today)
+    weekly = []
+    for i in range(6, -1, -1):
+        d = today - datetime.timedelta(days=i)
+        d_start = datetime.datetime.combine(d, datetime.time.min, tzinfo=datetime.timezone.utc)
+        d_end = d_start + datetime.timedelta(days=1)
+        rows = db.query(Invoice).filter(
+            Invoice.created_at >= d_start, Invoice.created_at < d_end,
+            Invoice.status == "completed", Invoice.payment_method.isnot(None)
+        ).all()
+        daily_total = sum(float(r.total_amount) for r in rows)
+        weekly.append({"date": d.strftime("%a %d"), "revenue": daily_total})
+
+    return {
+        "patients_today": patients_today,
+        "revenue_today": revenue_today,
+        "pending_invoices": pending_orders,
+        "pending_appointments": db.query(Appointment).count(),
+        "weekly_revenue": weekly,
+    }
 
 @app.get("/api/v1/settings")
 def get_settings(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
