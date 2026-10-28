@@ -838,12 +838,7 @@ function printPDF(id) {
     })
     .then(blob => {
         const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "report_" + id.substring(0,8) + ".pdf";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        window.open(url, "_blank");
         setTimeout(() => URL.revokeObjectURL(url), 60000);
     })
     .catch(e => alert("Report failed: " + e.message));
