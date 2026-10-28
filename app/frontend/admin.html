@@ -124,7 +124,53 @@ if (addTestForm) {
             <div id="tab-laboratory" class="hidden space-y-6">
                 <div class="flex border-b border-slate-200 gap-6 mb-6"><button class="pb-2 px-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 lab-subtab" onclick="switchSubTab('laboratory', 'lab-work', this)">Pending Lab Work</button><button class="pb-2 px-2 text-sm font-medium text-slate-500 hover:text-slate-800 lab-subtab" onclick="switchSubTab('laboratory', 'manage-tests', this)">Manage Tests</button></div>
                 <div id="subtab-laboratory-lab-work" class="block"><div class="bg-white rounded-xl shadow-sm border border-slate-200"><div class="table-wrapper"><table><thead><tr><th>Date</th><th>Lab Number</th><th>Patient</th><th>Tests</th><th class="text-right">Action</th></tr></thead><tbody id="pending-table-body"></tbody></table></div></div></div>
-                <div id="subtab-laboratory-manage-tests" class="hidden"><div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 lg:col-span-1"><h3 id="test-form-title" class="text-lg font-bold text-slate-800 mb-4">Add Test</h3><form id="add-test-form" class="space-y-4"><input type="hidden" id="t_id"><div><label class="block text-sm font-medium text-slate-700 mb-1">Test Name</label><input type="text" id="t_name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div><div><label class="block text-sm font-medium text-slate-700 mb-1">Price</label><input type="number" id="t_price" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div><div><label class="block text-sm font-medium text-slate-700 mb-1">Reference Range</label><input type="text" id="t_ref" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div><div><label class="block text-sm font-medium text-slate-700 mb-1">Interpretation</label><textarea id="t_interp" rows="3" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></textarea></div><button type="submit" id="btn-add-test" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md mt-2">Add Test</button><button type="button" id="btn-cancel-edit" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-lg shadow-sm hidden mt-2" onclick="resetTestForm()">Cancel Edit</button></form></div><div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 lg:col-span-2"><div class="flex justify-between items-center mb-4"><h3 class="text-lg font-bold text-slate-800">Test Catalog</h3><input type="text" id="test-search" oninput="filterCatalog()" placeholder="Search tests..." class="px-4 py-2 border border-slate-300 rounded-lg outline-none text-sm w-64"></div><div class="table-wrapper"><table><thead><tr><th>Test Name</th><th>Price</th><th>Reference</th><th class="text-right">Action</th></tr></thead><tbody id="catalog-table-body"></tbody></table></div></div></div></div>
+                <div id="subtab-laboratory-manage-tests" class="hidden">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold text-slate-800">Test Catalog</h3>
+      <div class="flex gap-2">
+        <input type="text" id="test-search" oninput="filterCatalog()" placeholder="Search tests..." class="px-4 py-2 border border-slate-300 rounded-lg outline-none text-sm">
+        <button onclick="openAddTestModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">+ Add New Test</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Test Name</th>
+            <th>Price</th>
+            <th>Reference</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="catalog-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT TEST MODAL -->
+<div id="test-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); justify-content: center; align-items: center; z-index: 10000; padding: 20px;">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+    <div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center">
+      <h3 id="test-form-title" class="text-lg font-bold text-slate-800">Add Test</h3>
+      <button onclick="closeTestModal()" class="text-2xl text-slate-400 hover:text-slate-700">&times;</button>
+    </div>
+    <div class="p-6">
+      <form id="add-test-form" class="space-y-4">
+        <input type="hidden" id="t_id">
+        <div><label class="block text-sm font-medium text-slate-700 mb-1">Test Name</label><input type="text" id="t_name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1">Price (KES)</label><input type="number" id="t_price" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1">Reference Range</label><input type="text" id="t_ref" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1">Interpretation</label><textarea id="t_interp" rows="3" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></textarea></div>
+        <div class="flex gap-3 mt-6">
+          <button type="button" onclick="closeTestModal()" class="flex-1 bg-slate-100 text-slate-700 py-3 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" id="btn-add-test" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold shadow-md">Save Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
             </div>
             <div id="tab-finance" class="hidden space-y-6">
                 <div class="flex border-b border-slate-200 gap-6 mb-6"><button class="pb-2 px-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 fin-subtab" onclick="switchSubTab('finance', 'billing', this)">Billing</button><button class="pb-2 px-2 text-sm font-medium text-slate-500 hover:text-slate-800 fin-subtab" onclick="switchSubTab('finance', 'analytics', this)">Analytics</button></div>
@@ -739,9 +785,52 @@ if (addTestForm) {
             modal.style.display = 'none';
         }
 
-document.getElementById("add-test-form").addEventListener("submit", async (e) => { e.preventDefault(); const testId = document.getElementById("t_id").value; const isEdit = testId !== ""; const btn = document.getElementById("btn-add-test"); btn.disabled = true; btn.innerText = isEdit ? "Updating..." : "Adding..."; const data = { name: document.getElementById("t_name").value, price: parseFloat(document.getElementById("t_price").value), reference_range: document.getElementById("t_ref").value || null, interpretation: document.getElementById("t_interp").value || null }; const url = isEdit ? "/api/v1/tests/" + testId : "/api/v1/tests"; const method = isEdit ? "PUT" : "POST"; try { const res = await authFetch(url, { method: method, body: JSON.stringify(data) }); if (!res.ok) throw new Error(isEdit ? "Failed to update test" : "Failed to add test"); showAlert(isEdit ? "Test updated!" : "Test added!"); document.getElementById("add-test-form").reset(); document.getElementById("t_id").value = ""; btn.innerText = "Add Test"; if (typeof loadTestsForCatalog === "function") loadTestsForCatalog(); } catch (err) { showAlert(err.message, "error"); } finally { btn.disabled = false; } });
+    
+// --- TEST MODAL LOGIC ---
+function openAddTestModal() {
+    document.getElementById('test-form-title').innerText = 'Add Test';
+    document.getElementById('add-test-form').reset();
+    document.getElementById('t_id').value = '';
+    const modal = document.getElementById('test-modal');
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+}
 
-    </script>
+function closeTestModal() {
+    const modal = document.getElementById('test-modal');
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+}
+
+document.getElementById('add-test-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const testId = document.getElementById('t_id').value;
+    const isEdit = testId !== "";
+    const btn = document.getElementById('btn-add-test');
+    btn.disabled = true;
+    btn.innerText = isEdit ? "Updating..." : "Saving...";
+    const data = {
+        name: document.getElementById('t_name').value,
+        price: parseFloat(document.getElementById('t_price').value),
+        reference_range: document.getElementById('t_ref').value || null,
+        interpretation: document.getElementById('t_interp').value || null
+    };
+    const url = isEdit ? '/api/v1/tests/' + testId : '/api/v1/tests';
+    const method = isEdit ? 'PUT' : 'POST';
+    try {
+        const res = await authFetch(url, { method: method, body: JSON.stringify(data) });
+        if (!res.ok) throw new Error(isEdit ? "Failed to update test" : "Failed to add test");
+        showAlert(isEdit ? "Test updated!" : "Test added!");
+        closeTestModal();
+        if (typeof loadTestsForCatalog === 'function') loadTestsForCatalog();
+    } catch (err) {
+        showAlert(err.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Save Test";
+    }
+});
+</script>
 
     <!-- PATIENT HISTORY MODAL -->
     <div id="history-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); justify-content: center; align-items: center; z-index: 10000; padding: 20px; overflow-y: auto;">
