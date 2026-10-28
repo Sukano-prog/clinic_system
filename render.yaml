@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ems-system
+    runtime: docker
+    plan: starter # Change to 'free' if you want, but it will sleep
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ems-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "False"
+
+databases:
+  - name: ems-db
+    databaseName: ems_db
+    user: ems_user
