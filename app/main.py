@@ -438,6 +438,16 @@ def create_appointment(appt: AppointmentCreate, db: Session = Depends(get_db), u
     db.refresh(new_appt)
     return {"message": "Appointment booked successfully", "id": new_appt.id}
 
+@app.delete("/api/v1/appointments/{appt_id}")
+def delete_appointment(appt_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    appt = db.query(Appointment).filter(Appointment.id == appt_id).first()
+    if not appt:
+        raise HTTPException(404, "Appointment not found")
+    db.delete(appt)
+    db.commit()
+    return {"message": "Appointment deleted"}
+
+
 @app.get("/api/v1/appointments")
 def get_appointments(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(Appointment).order_by(Appointment.date, Appointment.time).all()
