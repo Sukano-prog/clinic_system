@@ -2,19 +2,25 @@ services:
   - type: web
     name: ems-system
     runtime: docker
-    plan: starter # Change to 'free' if you want, but it will sleep
+    plan: starter
     dockerfilePath: ./Dockerfile
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: ems-db
           property: connectionString
-      - key: JWT_SECRET
+      - key: JWT_SECRET_KEY
         generateValue: true
       - key: APP_ENV
         value: production
       - key: DEBUG
         value: "False"
+      - key: ADMIN_EMAIL
+        value: admin@elvicare.com
+      - key: ADMIN_PASSWORD_HASH
+        value: "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/HS.iK2."
+      - key: MASTER_RESET_CODE
+        value: ELVICARE-RESET-2026
 
 databases:
   - name: ems-db
