@@ -7,48 +7,7 @@
     <link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
     <!-- Inter font loaded from system -->
     <link href="/assets/tailwind.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js">
-// --- ADD / EDIT TEST FORM SUBMISSION ---
-const addTestForm = document.getElementById('add-test-form');
-if (addTestForm) {
-    addTestForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const testId = document.getElementById('t_id').value;
-        const isEdit = testId !== "";
-        const btn = document.getElementById('btn-add-test');
-        btn.disabled = true;
-        btn.innerText = isEdit ? "Updating..." : "Adding...";
-
-        const data = {
-            name: document.getElementById('t_name').value,
-            price: parseFloat(document.getElementById('t_price').value),
-            reference_range: document.getElementById('t_ref').value || null,
-            interpretation: document.getElementById('t_interp').value || null
-        };
-
-        const url = isEdit ? `/api/v1/tests/${testId}` : `/api/v1/tests`;
-        const method = isEdit ? 'PUT' : 'POST';
-
-        try {
-            const res = await authFetch(url, {
-                method: method,
-                body: JSON.stringify(data)
-            });
-            if (!res.ok) throw new Error(isEdit ? "Failed to update test" : "Failed to add test");
-            showAlert(isEdit ? "Test updated!" : "Test added!");
-            addTestForm.reset();
-            document.getElementById('t_id').value = '';
-            btn.innerText = "Add Test";
-            // Reload the catalog
-            if (typeof loadTestsForCatalog === 'function') loadTestsForCatalog();
-        } catch (err) {
-            showAlert(err.message, 'error');
-        } finally {
-            btn.disabled = false;
-        }
-    });
-}
-
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </script>
     <style>
         * { box-sizing: border-box; }
