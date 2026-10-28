@@ -91,10 +91,13 @@
                 padding: 0 20px;
             }
             .hero-text > div { max-width: 100% !important; }
-            .hero-text h1 { 
-                font-size: 15vw !important; 
-                letter-spacing: -2px !important;
-                text-align: center;
+            /* Image scales automatically, no h1 rules needed */
+            .hero-text img {
+                max-width: 80vw !important;
+            }
+            .hero-text p[style*="letter-spacing: 4px"] {
+                font-size: 3.5vw !important;
+                white-space: normal !important;
             }
             .hero-text p { 
                 font-size: 4vw !important; 
@@ -162,20 +165,17 @@
                 <a href="#services">Services</a>
                 <a href="#location">Location</a>
                 <a href="#contact">Contact</a>
-                <a href="/admin" style="color: var(--accent); font-weight: bold;">Lab Portal</a>
             </div>
         </div>
 
         <div class="hero-text">
             <div style="max-width: 650px;">
-                <h1 style="font-size: 8vw; letter-spacing: -4px;">
-                    <span style="color: var(--text);">ELVI</span><span style="color: var(--accent);">CARE</span>
-                </h1>
-                <p style="font-family: 'Syne', sans-serif; font-size: 1.5vw; letter-spacing: 4px; text-transform: uppercase; color: var(--text); margin-top: 10px; font-weight: 600;">
+                <img src="/assets/logo.png" alt="Elvicare Diagnostic Laboratory Logo" style="width: auto; max-width: 600px; height: 220px; object-fit: contain; margin-bottom: 30px;">
+                <p style="font-family: 'Syne', sans-serif; font-size: 1.5vw; letter-spacing: 4px; text-transform: uppercase; color: var(--text); margin-top: 10px; font-weight: 600; text-align: center;">
                     Diagnostic Laboratory
                 </p>
-                <p style="margin-top: 24px;">The trusted choice for precision diagnostics in Upper Hill, Nairobi. Fast, accurate, and fully digital.</p>
-                <div style="margin-top: 40px; display: flex; gap: 16px;">
+                <p style="margin-top: 24px; text-align: center; max-width: 500px; margin-left: auto; margin-right: auto;">The trusted choice for precision diagnostics in Upper Hill, Nairobi. Fast, accurate, and fully digital.</p>
+                <div style="margin-top: 40px; display: flex; gap: 16px; justify-content: center;">
                     <a href="#contact" class="cta-btn" style="background: var(--accent);">Book a Test</a>
                     <a href="#services" class="cta-btn" style="background: transparent; color: var(--text); border: 1px solid var(--border);">View Services</a>
                 </div>
@@ -185,6 +185,7 @@
         <div class="footer">
             <div>© 2026 ELVICARE DIAGNOSTIC LABORATORY</div>
             <div>UPPER HILL, NAIROBI</div>
+            <div><a href="/admin" style="color: var(--muted); text-decoration: none; font-size: 10px;">Staff Login</a></div>
         </div>
     </div>
 

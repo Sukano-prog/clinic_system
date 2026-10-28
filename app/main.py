@@ -526,12 +526,10 @@ def get_patient_history(patient_id: str, db: Session = Depends(get_db), user: di
 
 from fastapi.responses import FileResponse
 
+# Serve the Admin System explicitly
 @app.get("/admin")
 def serve_admin():
     return FileResponse("app/frontend/admin.html")
 
-@app.get("/")
-def serve_website():
-    return FileResponse("app/frontend/index.html")
-
-app.mount("/assets", StaticFiles(directory="app/frontend"), name="assets")
+# Mount the assets for the admin panel (logo, css, etc.)
+app.mount("/assets", StaticFiles(directory="website"), name="assets")
