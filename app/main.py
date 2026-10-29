@@ -249,6 +249,19 @@ def update_test(test_id: str, test: TestCreate, db: Session = Depends(get_db), u
     db.refresh(db_test)
     return db_test
 
+@app.delete("/api/v1/tests/{test_id}")
+def delete_test(test_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    test = db.query(Test).filter(Test.id == test_id).first()
+    if not test:
+        raise HTTPException(404, "Test not found")
+    used = db.query(InvoiceItem).filter(InvoiceItem.test_id == test_id).count()
+    if used > 0:
+        raise HTTPException(400, f"Cannot delete: test is used in {used} invoice(s). Remove from invoices first.")
+    db.delete(test)
+    db.commit()
+    return {"message": "Test deleted"}
+
+
 @app.get("/api/v1/tests", response_model=List[TestResponse])
 def get_tests(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(Test).all()
@@ -495,6 +508,20 @@ def delete_appointment(appt_id: str, db: Session = Depends(get_db), user: dict =
     db.delete(appt)
     db.commit()
     return {"message": "Appointment deleted"}
+
+
+@app.put("/api/v1/appointments/{appt_id}")
+def update_appointment(appt_id: str, appt: AppointmentCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    existing = db.query(Appointment).filter(Appointment.id == appt_id).first()
+    if not existing:
+        raise HTTPException(404, "Appointment not found")
+    existing.patient_name = appt.patient_name
+    existing.phone = appt.phone
+    existing.date = appt.date
+    existing.time = appt.time
+    existing.notes = appt.notes
+    db.commit()
+    return {"message": "Appointment updated"}
 
 
 @app.get("/api/v1/appointments")

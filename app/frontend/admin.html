@@ -494,8 +494,24 @@ function renderPatients(patients) {
     return;
   }
   patients.forEach(p => {
-    tbody.innerHTML += '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openHistory(\'' + esc(p.id) + '\', \'' + esc(p.name) + '\', \'' + esc(p.lab_number) + '\')"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="event.stopPropagation(); editPatient(\'' + esc(p.id) + '\')">Edit</button></td></tr>';
+    tbody.innerHTML += '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openHistory(\'' + esc(p.id) + '\', \'' + esc(p.name) + '\', \'' + esc(p.lab_number) + '\')"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="event.stopPropagation(); editPatient(\'' + esc(p.id) + '\')">Edit</button> <button type="button" class="btn-red" onclick="event.stopPropagation(); deletePatient(\'' + esc(p.id) + '\')">Delete</button></td></tr>';
   });
+}
+
+async function deletePatient(id) {
+  if (!confirm("Delete this patient?\n\nIf they have invoices, deletion will be refused.")) return;
+  try {
+    const res = await authFetch('/api/v1/patients/' + id, { method: 'DELETE' });
+    if (res.ok) {
+      showAlert('Patient deleted');
+      loadPatients();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert('Delete failed: ' + (err.detail || ('HTTP ' + res.status)));
+    }
+  } catch (e) {
+    alert('Delete failed: ' + e.message);
+  }
 }
 
 function filterPatients() {
@@ -629,9 +645,22 @@ async function loadAppointments() {
       return;
     }
     allAppointments.forEach(a => {
-      tbody.innerHTML += '<tr><td class="font-medium text-slate-800">' + esc(a.date) + ' at ' + esc(a.time) + '</td><td>' + esc(a.patient_name) + '</td><td>' + esc(a.phone || '-') + '</td><td>' + esc(a.notes || '-') + '</td><td class="text-right"><button type="button" class="btn-red" onclick="deleteAppointment(\'' + esc(a.id) + '\')">Delete</button></td></tr>';
+      tbody.innerHTML += '<tr><td class="font-medium text-slate-800">' + esc(a.date) + ' at ' + esc(a.time) + '</td><td>' + esc(a.patient_name) + '</td><td>' + esc(a.phone || '-') + '</td><td>' + esc(a.notes || '-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="editAppointment(\'' + esc(a.id) + '\')">Edit</button> <button type="button" class="btn-red" onclick="deleteAppointment(\'' + esc(a.id) + '\')">Delete</button></td></tr>';
     });
   } catch(e) { console.log(e); }
+}
+
+function editAppointment(id) {
+  const a = allAppointments.find(x => x.id === id);
+  if (!a) { alert('Appointment not found'); return; }
+  document.getElementById('a_name').value = a.patient_name || '';
+  document.getElementById('a_phone').value = a.phone || '';
+  document.getElementById('a_date').value = a.date || '';
+  document.getElementById('a_time').value = a.time || '';
+  document.getElementById('a_notes').value = a.notes || '';
+  document.getElementById('appt-form').dataset.editId = id;
+  document.getElementById('btn-book').innerText = 'Update Appointment';
+  document.getElementById('appt-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 async function deleteAppointment(id) {
@@ -652,11 +681,19 @@ document.getElementById('appt-form').addEventListener('submit', async (e) => {
     time: document.getElementById('a_time').value,
     notes: document.getElementById('a_notes').value || null
   };
+  const form = document.getElementById('appt-form');
+  const editId = form.dataset.editId;
+  const url = editId ? '/api/v1/appointments/' + editId : '/api/v1/appointments';
+  const method = editId ? 'PUT' : 'POST';
   try {
-    const res = await authFetch('/api/v1/appointments', { method: 'POST', body: JSON.stringify(data) });
-    if (!res.ok) throw new Error('Failed to book appointment');
-    showAlert('Appointment booked!');
-    document.getElementById('appt-form').reset();
+    const res = await authFetch(url, { method: method, body: JSON.stringify(data) });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || ('HTTP ' + res.status));
+    }
+    showAlert(editId ? 'Appointment updated!' : 'Appointment booked!');
+    form.reset();
+    delete form.dataset.editId;
     loadAppointments();
     loadDashboard();
   } catch (err) { showAlert(err.message, 'error'); }
@@ -755,13 +792,29 @@ function renderCatalog(tests) {
     return;
   }
   tests.forEach(t => {
-    tbody.innerHTML += '<tr class="hover:bg-slate-50"><td class="font-medium text-slate-800">' + esc(t.name) + '</td><td>KES ' + t.price + '</td><td>' + esc(t.reference_range || '-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="editTest(\'' + esc(t.id) + '\')">Edit</button></td></tr>';
+    tbody.innerHTML += '<tr class="hover:bg-slate-50"><td class="font-medium text-slate-800">' + esc(t.name) + '</td><td>KES ' + t.price + '</td><td>' + esc(t.reference_range || '-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="editTest(\'' + esc(t.id) + '\')">Edit</button> <button type="button" class="btn-red" onclick="deleteTest(\'' + esc(t.id) + '\')">Delete</button></td></tr>';
   });
 }
 
 function filterCatalog() {
   const q = document.getElementById('test-search').value.toLowerCase();
   renderCatalog(allCatalogTests.filter(t => t.name.toLowerCase().includes(q)));
+}
+
+async function deleteTest(id) {
+  if (!confirm("Delete this test?\n\nThis cannot be undone.")) return;
+  try {
+    const res = await authFetch('/api/v1/tests/' + id, { method: 'DELETE' });
+    if (res.ok) {
+      showAlert('Test deleted');
+      loadTestsForCatalog();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert('Delete failed: ' + (err.detail || ('HTTP ' + res.status)));
+    }
+  } catch (e) {
+    alert('Delete failed: ' + e.message);
+  }
 }
 
 function openAddTestModal() {
