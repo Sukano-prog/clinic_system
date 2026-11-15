@@ -454,7 +454,7 @@ def get_settings(db: Session = Depends(get_db), user: dict = Depends(get_current
             lab_name="ELVICARE DIAGNOSTIC LABORATORY",
             phone="Fortis Suites, Upper Hill. 0714442952",
             doctor_name="Dr. Elijah Sukano",
-            doctor_title="Consultant Pathologist",
+            doctor_title="Lab Technician",
         )
         db.add(row); db.commit(); db.refresh(row)
     return {

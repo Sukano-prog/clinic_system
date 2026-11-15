@@ -20,7 +20,7 @@ def _load_settings():
     lab_name = "ELVICARE DIAGNOSTIC LABORATORY"
     phone = "Fortis Suites, Upper Hill. 0714442952"
     doctor_name = "Dr. Elijah Sukano"
-    doctor_title = "Consultant Pathologist"
+    doctor_title = "Lab Technician"
     try:
         from app.models.settings import LabSettings
         _db = SessionLocal()
@@ -80,10 +80,10 @@ def _header(story, lab_name, phone, styles):
     story.append(Spacer(1, 10))
 
 
-# ── LAB REPORT (clinical — for the doctor) ────────────────────────
+# ── LAB REPORT (clinical) ────────────────────────
 
 def generate_lab_report(patient, invoice, results_data):
-    """Clinical lab report. No billing info. For the doctor."""
+    """Clinical lab report. No billing info."""
     os.makedirs("reports", exist_ok=True)
     ts = _dt.datetime.now().strftime("%Y%m%d%H%M%S") + "_" + _uuid.uuid4().hex[:6]
     file_name = f"reports/lab_report_{patient.lab_number}_{ts}.pdf"
@@ -171,7 +171,7 @@ def generate_lab_report(patient, invoice, results_data):
             story.append(Paragraph(escape(str(res['interpretation'])), styles["interp"]))
             story.append(Spacer(1, 15))
 
-    # Doctor signature
+    # Lab technician signature
     story.append(Spacer(1, 20))
     story.append(Paragraph(f"<i>{doctor_name}</i>", styles["normal"]))
     story.append(Paragraph(f"<i>{doctor_title}</i>", styles["normal"]))
