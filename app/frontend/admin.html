@@ -216,7 +216,15 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
     <!-- SETTINGS -->
     <div id="tab-settings" class="hidden space-y-6">
       <div class="header"><h2 class="text-2xl font-bold text-slate-800">Settings</h2></div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 max-w-lg">
+
+      <!-- Subtabs -->
+      <div class="flex gap-2 border-b border-slate-200 pb-2">
+        <button type="button" onclick="switchSettingsTab('lab', this)" class="settings-subtab px-4 py-2 rounded-lg font-medium bg-blue-600 text-white">Lab Settings</button>
+        <button type="button" onclick="switchSettingsTab('users', this)" class="settings-subtab px-4 py-2 rounded-lg font-medium text-slate-600 hover:bg-slate-100">Staff / Users</button>
+      </div>
+
+      <!-- Lab Settings subtab -->
+      <div id="settings-lab" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 max-w-lg">
         <form id="settings-form" class="space-y-4">
           <div><label class="block text-sm font-medium text-slate-700 mb-1">Lab Name</label><input type="text" id="s_lab_name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
           <div><label class="block text-sm font-medium text-slate-700 mb-1">Address/Phone</label><input type="text" id="s_phone" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
@@ -224,6 +232,43 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
           <div><label class="block text-sm font-medium text-slate-700 mb-1">Lab Technician Title</label><input type="text" id="s_doctor_title" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
           <button type="submit" id="btn-save-settings" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md mt-2">Save Settings</button>
         </form>
+      </div>
+
+      <!-- Staff / Users subtab -->
+      <div id="settings-users" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-lg font-bold text-slate-800 mb-4">Add New User</h3>
+          <form id="add-user-form" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">Email</label><input type="email" id="u_email" required class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">Password</label><input type="password" id="u_password" required minlength="8" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none"></div>
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">Role</label>
+              <select id="u_role" class="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none bg-white">
+                <option value="receptionist">Receptionist</option>
+                <option value="lab_technician">Lab Technician</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg shadow-md">+ Add User</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-lg font-bold text-slate-800 mb-4">Existing Users</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 pr-4">Email</th>
+                  <th class="py-2 pr-4">Role</th>
+                  <th class="py-2 pr-4">Status</th>
+                  <th class="py-2 pr-4">Created</th>
+                  <th class="py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -329,10 +374,37 @@ async function authFetch(url, options = {}) {
 
 function logout() {
   localStorage.removeItem('token');
+  localStorage.removeItem('role');
+  localStorage.removeItem('user_email');
+  localStorage.removeItem('role');
+  localStorage.removeItem('user_email');
+  localStorage.removeItem('role');
+  localStorage.removeItem('user_email');
   location.reload();
 }
 
 // ============ LOGIN ============
+// ============ ROLE HELPERS ============
+function getRole() { return localStorage.getItem('role') || ''; }
+function isAdmin() { return getRole() === 'admin'; }
+function canLab() { return ['admin', 'lab_technician'].includes(getRole()); }
+function canFinance() { return ['admin', 'receptionist'].includes(getRole()); }
+
+function applyRoleUI() {
+  const role = getRole();
+  const show = (sel) => { const el = document.querySelector(sel); if (el) el.style.display = ''; };
+  const hide = (sel) => { const el = document.querySelector(sel); if (el) el.style.display = 'none'; };
+
+  // Sidebar tabs
+  if (role === 'admin') { show('[onclick*="switchTab(\'care\'"]'); show('[onclick*="switchTab(\'laboratory\'"]'); show('[onclick*="switchTab(\'finance\'"]'); show('[onclick*="switchTab(\'settings\'"]'); }
+  else if (role === 'lab_technician') { hide('[onclick*="switchTab(\'care\'"]'); show('[onclick*="switchTab(\'laboratory\'"]'); hide('[onclick*="switchTab(\'finance\'"]'); hide('[onclick*="switchTab(\'settings\'"]'); }
+  else if (role === 'receptionist') { show('[onclick*="switchTab(\'care\'"]'); hide('[onclick*="switchTab(\'laboratory\'"]'); show('[onclick*="switchTab(\'finance\'"]'); hide('[onclick*="switchTab(\'settings\'"]'); }
+
+  // Users subtab (in Settings) — admin only
+  const usersTab = document.querySelector('.settings-subtab[onclick*="\'users\'"]');
+  if (usersTab) usersTab.style.display = role === 'admin' ? '' : 'none';
+}
+
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-login');
@@ -349,7 +421,13 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error('Invalid credentials');
     const data = await res.json();
     localStorage.setItem('token', data.access_token);
+    try {
+      const _p = JSON.parse(atob(data.access_token.split('.')[1]));
+      localStorage.setItem('role', _p.role || '');
+      localStorage.setItem('user_email', _p.sub || '');
+    } catch (e) { console.error('JWT decode failed:', e); }
     document.getElementById('login-screen').style.display = 'none';
+    applyRoleUI();
     document.getElementById('app-container').style.display = 'flex';
     document.getElementById('app-container').classList.remove('hidden');
     switchTab('dashboard', document.querySelector('.nav-item'));
@@ -494,7 +572,7 @@ function renderPatients(patients) {
     return;
   }
   patients.forEach(p => {
-    tbody.innerHTML += '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openHistory(\'' + esc(p.id) + '\', \'' + esc(p.name) + '\', \'' + esc(p.lab_number) + '\')"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right"><button type="button" class="btn-blue" onclick="event.stopPropagation(); editPatient(\'' + esc(p.id) + '\')">Edit</button> <button type="button" class="btn-red" onclick="event.stopPropagation(); deletePatient(\'' + esc(p.id) + '\')">Delete</button></td></tr>';
+    tbody.innerHTML += '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openHistory(\'' + esc(p.id) + '\', \'' + esc(p.name) + '\', \'' + esc(p.lab_number) + '\')"><td class="font-bold text-blue-600">' + esc(p.lab_number) + '</td><td class="font-mono text-sm">' + esc(p.id_number || '-') + '</td><td class="font-medium text-slate-800">' + esc(p.name) + '</td><td>' + (p.age||'-') + ' / ' + esc(p.gender||'-') + '</td><td>' + esc(p.phone||'-') + '</td><td class="text-right">' + (canFinance() ? '<button type="button" class="btn-blue" onclick="event.stopPropagation(); editPatient(\'' + esc(p.id) + '\')">Edit</button> ' : '') + (isAdmin() ? '<button type="button" class="btn-red" onclick="event.stopPropagation(); deletePatient(\'' + esc(p.id) + '\')">Delete</button>' : '') + '</td></tr>';
   });
 }
 
@@ -714,7 +792,7 @@ async function loadPendingOrders() {
     orders.forEach(o => {
       const testList = o.tests.map(t => '<div class="mb-1">&bull; ' + esc(t) + '</div>').join('');
       const displayDate = o.created_at ? o.created_at.substring(0, 10) : 'Today';
-      tbody.innerHTML += '<tr><td class="text-slate-500 whitespace-nowrap">' + esc(displayDate) + '</td><td class="font-bold text-blue-600 whitespace-nowrap">' + esc(o.lab_number) + '</td><td class="font-medium text-slate-800">' + esc(o.patient_name) + '</td><td class="text-slate-600">' + testList + '</td><td class="text-right"><div class="flex flex-col gap-1 items-end"><button type="button" class="btn-blue" onclick="openResults(\'' + esc(o.invoice_id) + '\',\'' + esc(o.patient_name) + '\')">Results</button><button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(o.invoice_id) + '\')">Cancel</button></div></td></tr>';
+      tbody.innerHTML += '<tr><td class="text-slate-500 whitespace-nowrap">' + esc(displayDate) + '</td><td class="font-bold text-blue-600 whitespace-nowrap">' + esc(o.lab_number) + '</td><td class="font-medium text-slate-800">' + esc(o.patient_name) + '</td><td class="text-slate-600">' + testList + '</td><td class="text-right"><div class="flex flex-col gap-1 items-end">' + (canLab() ? '<button type="button" class="btn-blue" onclick="openResults(\'' + esc(o.invoice_id) + '\',\'' + esc(o.patient_name) + '\')">Results</button>' : '') + (isAdmin() ? '<button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(o.invoice_id) + '\')">Cancel</button>' : '') + '</div></td></tr>';
     });
   } catch(e) { console.log(e); }
 }
@@ -902,7 +980,7 @@ function renderBilling(invoices) {
     const badge = inv.status === 'completed'
       ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>'
       : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printLabReport(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Lab Report</button><button type="button" class="btn-outline" onclick="printReceipt(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Receipt</button>' : '<span class="text-slate-400 text-xs">Waiting...</span>') + ' <button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(inv.id) + '\')">Cancel</button></td></tr>';
+    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? (canLab() ? '<button type="button" class="btn-dark" onclick="printLabReport(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Lab Report</button>' : '') + (canFinance() ? '<button type="button" class="btn-outline" onclick="printReceipt(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Receipt</button>' : '') : '<span class="text-slate-400 text-xs">Waiting...</span>') + (isAdmin() ? ' <button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(inv.id) + '\')">Cancel</button>' : '') + '</td></tr>';
   });
 }
 
@@ -987,6 +1065,118 @@ document.getElementById('settings-form').addEventListener('submit', async (e) =>
 });
 
 // ============ PATIENT HISTORY ============
+// ============ USER MANAGEMENT ============
+function switchSettingsTab(tab, btn) {
+  document.querySelectorAll('.settings-subtab').forEach(b => {
+    b.classList.remove('bg-blue-600', 'text-white');
+    b.classList.add('text-slate-600', 'hover:bg-slate-100');
+  });
+  btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+  btn.classList.add('bg-blue-600', 'text-white');
+
+  document.getElementById('settings-lab').classList.toggle('hidden', tab !== 'lab');
+  document.getElementById('settings-users').classList.toggle('hidden', tab !== 'users');
+  if (tab === 'users') loadUsers();
+}
+
+async function loadUsers() {
+  const tbody = document.getElementById('users-table-body');
+  tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-slate-400 text-center">Loading...</td></tr>';
+  try {
+    const res = await authFetch('/api/v1/users');
+    if (!res.ok) throw new Error('Failed to load users');
+    const users = await res.json();
+    if (!users.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-slate-400 text-center">No users yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = users.map(u => {
+      const roleLabel = {admin: 'Admin', lab_technician: 'Lab Technician', receptionist: 'Receptionist'}[u.role] || u.role;
+      const roleColor = u.role === 'admin' ? 'bg-purple-100 text-purple-800' : (u.role === 'lab_technician' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800');
+      const status = u.is_active === 'true' ? '<span class="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">Active</span>' : '<span class="px-2 py-1 rounded text-xs font-medium bg-slate-200 text-slate-600">Inactive</span>';
+      const created = u.created_at ? new Date(u.created_at).toLocaleDateString() : '—';
+      return `<tr class="border-b border-slate-100">
+        <td class="py-2 pr-4 font-medium">${esc(u.email)}</td>
+        <td class="py-2 pr-4"><span class="px-2 py-1 rounded text-xs font-medium ${roleColor}">${esc(roleLabel)}</span></td>
+        <td class="py-2 pr-4">${status}</td>
+        <td class="py-2 pr-4 text-slate-500">${created}</td>
+        <td class="py-2 text-right space-x-2">
+          <button type="button" class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700 hover:bg-amber-200" onclick="resetUserPassword('${esc(u.id)}', '${esc(u.email)}')">Reset Password</button>
+          <button type="button" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200" onclick="toggleUserActive('${esc(u.id)}', '${u.is_active === 'true' ? 'false' : 'true'}')">${u.is_active === 'true' ? 'Deactivate' : 'Activate'}</button>
+          <button type="button" class="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200" onclick="deleteUser('${esc(u.id)}', '${esc(u.email)}')">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="py-3 text-red-500 text-center">${esc(e.message)}</td></tr>`;
+  }
+}
+
+document.getElementById('add-user-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('u_email').value.trim();
+  const password = document.getElementById('u_password').value;
+  const role = document.getElementById('u_role').value;
+  try {
+    const res = await authFetch('/api/v1/users', {
+      method: 'POST',
+      body: JSON.stringify({email, password, role})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to create user');
+    document.getElementById('add-user-form').reset();
+    showAlert('User created: ' + email);
+    loadUsers();
+  } catch (err) {
+    showAlert('Error: ' + err.message, 'error');
+  }
+});
+
+async function toggleUserActive(id, newActive) {
+  try {
+    const res = await authFetch('/api/v1/users/' + id, {
+      method: 'PUT',
+      body: JSON.stringify({is_active: newActive})
+    });
+    if (!res.ok) throw new Error('Failed to update user');
+    loadUsers();
+  } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function resetUserPassword(id, email) {
+  const newPass = prompt('Reset password for "' + email + '"\n\nEnter new password (min 8 characters):');
+  if (!newPass) return;
+  if (newPass.length < 8) {
+    showAlert('Password must be at least 8 characters', 'error');
+    return;
+  }
+  const confirmPass = prompt('Confirm new password:');
+  if (confirmPass !== newPass) {
+    showAlert('Passwords do not match', 'error');
+    return;
+  }
+  try {
+    const res = await authFetch('/api/v1/users/' + id, {
+      method: 'PUT',
+      body: JSON.stringify({ password: newPass })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to reset password');
+    showAlert('Password reset for ' + email);
+  } catch (e) { showAlert(e.message, 'error'); }
+}
+
+async function deleteUser(id, email) {
+  if (!confirm(`Delete user "${email}"? This cannot be undone.`)) return;
+  try {
+    const res = await authFetch('/api/v1/users/' + id, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to delete user');
+    showAlert('User deleted');
+    loadUsers();
+  } catch (e) { showAlert(e.message, 'error'); }
+}
+
 async function openHistory(patientId, patientName, idNumber) {
   document.getElementById('history-patient-name').innerText = patientName;
   document.getElementById('history-patient-id').innerText = 'ID: ' + idNumber;
@@ -1019,6 +1209,9 @@ function closeHistoryModal() {
   m.classList.add('hidden');
   m.style.display = 'none';
 }
+
+// Apply role-based UI on every page load
+if (localStorage.getItem('token')) applyRoleUI();
 </script>
 </body>
 </html>

@@ -9,3 +9,5 @@ seed_data.py
 node_modules/
 seed_test.py
 seed_pricelist.py
+*.bak_*
+*.bak
