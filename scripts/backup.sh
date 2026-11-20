@@ -1,23 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
-DEST="${HOME}/clinic_backups"
-mkdir -p "$DEST"
-STAMP=$(date +%Y%m%d_%H%M%S)
 
-# SQLite-safe backup (works while server is running)
-sqlite3 clinic_test.db ".backup $DEST/clinic_${STAMP}.db" 2>/dev/null \
-  || cp clinic_test.db "$DEST/clinic_${STAMP}.db"
+# 1. Go to your home directory (adjust if needed)
+cd "$HOME"
 
-# Reports archive
-tar czf "$DEST/reports_${STAMP}.tgz" reports/ 2>/dev/null || true
+# 2. Define the OneDrive destination
+DEST="backup:LinuxHomeBackup"
 
-# Settings
-cp lab_settings.json "$DEST/lab_settings_${STAMP}.json" 2>/dev/null || true
+echo "Starting OneDrive backup at $(date)"
 
-# Keep 30 days
-find "$DEST" -name "clinic_*.db"      -mtime +30 -delete
-find "$DEST" -name "reports_*.tgz"    -mtime +30 -delete
-find "$DEST" -name "lab_settings_*"   -mtime +30 -delete
+# 3. Copy your specific project folders and documents
+# We are explicitly naming the folders so it doesn't grab the Virtual Machines or 100GB of caches.
+rclone copy clinic_system "$DEST/clinic_system" --exclude "venv/**" --exclude "**/venv/**" --exclude "**/__pycache__/**"
+rclone copy clinic_backups "$DEST/clinic_backups"
+rclone copy MtaaLink "$DEST/MtaaLink" --exclude "venv/**" --exclude "**/venv/**" --exclude "node_modules/**" --exclude "**/node_modules/**"
+rclone copy Schoolsys "$DEST/Schoolsys" --exclude "venv/**" --exclude "**/venv/**" --exclude "node_modules/**"
+rclone copy sokopulse-pos "$DEST/sokopulse-pos" --exclude "venv/**" --exclude "node_modules/**"
+rclone copy sokopulse-mobile "$DEST/sokopulse-mobile" --exclude "node_modules/**"
+rclone copy sokopulse-desktop "$DEST/sokopulse-desktop" --exclude "node_modules/**"
+rclone copy studypal "$DEST/studypal" --exclude "venv/**" --exclude "node_modules/**"
+rclone copy web "$DEST/web"
+rclone copy web_templates "$DEST/web_templates"
+rclone copy Documents "$DEST/Documents"
+rclone copy Desktop "$DEST/Desktop"
 
-echo "Backup: $DEST/clinic_${STAMP}.db"
+# 4. Copy the standalone JSON and text files you have
+rclone copy backup_supermarket.json.json "$DEST/"
+rclone copy secret_keys.txt "$DEST/"
+rclone copy sokopulse_backup_2026-10-26.json "$DEST/"
+rclone copy lab_settings.json "$DEST/" 2>/dev/null || true
+
+echo "Backup complete at $(date)"
