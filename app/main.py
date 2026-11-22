@@ -459,7 +459,7 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
     return result
 
 @app.get("/api/v1/invoices/{invoice_id}/lab-report")
-def print_lab_report(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def print_lab_report(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin", "receptionist", "lab_technician"))):
     """Clinical lab report — for the doctor. No billing info."""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")

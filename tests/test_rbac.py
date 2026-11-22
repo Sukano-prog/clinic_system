@@ -54,6 +54,11 @@ GUARD_MATRIX = [
     ("GET",    "/api/v1/settings",                "lab_technician", 403),
     ("GET",    "/api/v1/settings",                "admin",          200),
 
+    # ---- /lab-report: admin + receptionist + lab_technician (all allowed) ----
+    ("GET", "/api/v1/invoices/nonexistent/lab-report", "receptionist",   404),
+    ("GET", "/api/v1/invoices/nonexistent/lab-report", "lab_technician", 404),
+    ("GET", "/api/v1/invoices/nonexistent/lab-report", "admin",          404),
+
     # ---- unauthenticated must 401/403 ----
     ("GET",    "/api/v1/users",                   None,             403),
     ("DELETE", "/api/v1/tests/nonexistent",       None,             403),
