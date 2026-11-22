@@ -20,6 +20,7 @@ from app.utils.auth import verify_password, get_password_hash, create_access_tok
 from pydantic import BaseModel
 from typing import List, Optional
 import uuid, datetime, os, json, subprocess, shutil
+from datetime import datetime, timezone, time, timedelta
 
 
 class Appointment(Base):
@@ -114,9 +115,104 @@ def reset_password(data: PasswordResetRequest, db: Session = Depends(get_db)):
     return {"message": "Password reset successfully"}
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)):
-    if verify_token(credentials.credentials) is None:
+    payload = verify_token(credentials.credentials)
+    if payload is None:
         raise HTTPException(status_code=401, detail="Invalid token")
-    return True
+    return payload
+
+def require_role(*allowed_roles: str):
+    def role_checker(user: dict = Depends(get_current_user)):
+        if user.get("role") not in allowed_roles:
+            raise HTTPException(status_code=403, detail="Not authorized for this action")
+        return user
+    return role_checker
+
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    role: str = "receptionist"
+
+class UserUpdate(BaseModel):
+    email: Optional[str] = None
+    password: Optional[str] = None
+    role: Optional[str] = None
+    is_active: Optional[str] = None
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    role: str
+    is_active: str
+    created_at: Optional[datetime] = None
+
+VALID_ROLES = {"admin", "lab_technician", "receptionist"}
+
+
+# ============ USER MANAGEMENT (admin only) ============
+
+@app.get("/api/v1/users")
+def list_users(db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    users = db.query(User).order_by(User.created_at.desc()).all()
+    return [{
+        "id": u.id, "email": u.email, "role": u.role,
+        "is_active": u.is_active,
+        "created_at": u.created_at.isoformat() if u.created_at else None,
+    } for u in users]
+
+@app.post("/api/v1/users")
+def create_user(payload: UserCreate, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    if payload.role not in VALID_ROLES:
+        raise HTTPException(400, f"Invalid role. Must be one of: {', '.join(sorted(VALID_ROLES))}")
+    if len(payload.password) < 8:
+        raise HTTPException(400, "Password must be at least 8 characters")
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        raise HTTPException(400, "Email already registered")
+    new_user = User(
+        email=payload.email,
+        password_hash=get_password_hash(payload.password),
+        role=payload.role,
+        is_active="true",
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return {"id": new_user.id, "email": new_user.email, "role": new_user.role, "is_active": new_user.is_active}
+
+@app.put("/api/v1/users/{user_id}")
+def update_user(user_id: str, payload: UserUpdate, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(404, "User not found")
+    if payload.email: u.email = payload.email
+    if payload.password:
+        if len(payload.password) < 8:
+            raise HTTPException(400, "Password must be at least 8 characters")
+        u.password_hash = get_password_hash(payload.password)
+    if payload.role:
+        if payload.role not in VALID_ROLES:
+            raise HTTPException(400, f"Invalid role. Must be one of: {', '.join(sorted(VALID_ROLES))}")
+        u.role = payload.role
+    if payload.is_active is not None:
+        u.is_active = payload.is_active
+    db.commit()
+    db.refresh(u)
+    return {"id": u.id, "email": u.email, "role": u.role, "is_active": u.is_active}
+
+@app.delete("/api/v1/users/{user_id}")
+def delete_user(user_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(404, "User not found")
+    if u.email == user.get("sub"):
+        raise HTTPException(400, "Cannot delete your own account")
+    if u.role == "admin":
+        admin_count = db.query(User).filter(User.role == "admin", User.is_active == "true").count()
+        if admin_count <= 1:
+            raise HTTPException(400, "Cannot delete the last admin account")
+    db.delete(u)
+    db.commit()
+    return {"ok": True, "deleted": user_id}
 
 class TestCreate(BaseModel):
     name: str
@@ -149,7 +245,7 @@ class PatientResponse(BaseModel):
     age: Optional[int]
     gender: Optional[str]
     phone: Optional[str]
-    created_at: datetime.datetime
+    created_at: datetime
     class Config: from_attributes = True
 
 class OrderCreate(BaseModel):
@@ -195,7 +291,7 @@ def printer_status(user: dict = Depends(get_current_user)):
 
 @app.post("/api/v1/patients", response_model=PatientResponse)
 def register_patient(patient: PatientCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    today = datetime.datetime.now(datetime.timezone.utc)
+    today = datetime.now(timezone.utc)
     prefix = f"LAB-{today.year}-"
     last = db.query(func.max(Patient.lab_number)).filter(Patient.lab_number.like(f"{prefix}%")).scalar()
     next_num = 1
@@ -250,7 +346,7 @@ def update_test(test_id: str, test: TestCreate, db: Session = Depends(get_db), u
     return db_test
 
 @app.delete("/api/v1/tests/{test_id}")
-def delete_test(test_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def delete_test(test_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     test = db.query(Test).filter(Test.id == test_id).first()
     if not test:
         raise HTTPException(404, "Test not found")
@@ -280,7 +376,7 @@ def create_order(invoice_data: OrderCreate, db: Session = Depends(get_db), user:
         total += float(test.price)
         tests.append(test)
         
-    year = datetime.datetime.now(datetime.timezone.utc).year
+    year = datetime.now(timezone.utc).year
     last = db.query(func.max(Invoice.invoice_number)).filter(Invoice.invoice_number.like(f"INV-{year}-%")).scalar()
     next_num = 1
     if last:
@@ -327,7 +423,7 @@ def get_pending_orders(db: Session = Depends(get_db), user: dict = Depends(get_c
 
 # 3. LAB WORK: SUBMIT RESULTS
 @app.post("/api/v1/lab/{invoice_id}/results")
-def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends(get_db), user: dict = Depends(require_role("admin", "lab_technician"))):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
     
@@ -391,7 +487,7 @@ def print_lab_report(invoice_id: str, db: Session = Depends(get_db), user: dict 
 
 
 @app.get("/api/v1/invoices/{invoice_id}/receipt")
-def print_receipt(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def print_receipt(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin", "receptionist"))):
     """Financial receipt — for the patient. No lab results."""
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Invoice not found")
@@ -416,9 +512,9 @@ def print_receipt(invoice_id: str, db: Session = Depends(get_db), user: dict = D
 
 @app.get("/api/v1/dashboard/stats")
 def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    today = datetime.datetime.now(datetime.timezone.utc).date()
-    day_start = datetime.datetime.combine(today, datetime.time.min, tzinfo=datetime.timezone.utc)
-    day_end = day_start + datetime.timedelta(days=1)
+    today = datetime.now(timezone.utc).date()
+    day_start = datetime.combine(today, time.min, tzinfo=timezone.utc)
+    day_end = day_start + timedelta(days=1)
     patients_today = db.query(Patient).filter(Patient.created_at >= day_start, Patient.created_at < day_end).count()
     revenue_query = db.query(Invoice).filter(Invoice.created_at >= day_start, Invoice.created_at < day_end, Invoice.status == "completed", Invoice.payment_method.isnot(None)).all()
     revenue_today = sum([float(inv.total_amount) for inv in revenue_query])
@@ -427,9 +523,9 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     # Last 7 days revenue (including today)
     weekly = []
     for i in range(6, -1, -1):
-        d = today - datetime.timedelta(days=i)
-        d_start = datetime.datetime.combine(d, datetime.time.min, tzinfo=datetime.timezone.utc)
-        d_end = d_start + datetime.timedelta(days=1)
+        d = today - timedelta(days=i)
+        d_start = datetime.combine(d, time.min, tzinfo=timezone.utc)
+        d_end = d_start + timedelta(days=1)
         rows = db.query(Invoice).filter(
             Invoice.created_at >= d_start, Invoice.created_at < d_end,
             Invoice.status == "completed", Invoice.payment_method.isnot(None)
@@ -446,7 +542,7 @@ def get_dashboard_stats(db: Session = Depends(get_db), user: dict = Depends(get_
     }
 
 @app.get("/api/v1/settings")
-def get_settings(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def get_settings(db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     row = db.query(LabSettings).filter(LabSettings.id == "main").first()
     if not row:
         row = LabSettings(
@@ -465,7 +561,7 @@ def get_settings(db: Session = Depends(get_db), user: dict = Depends(get_current
     }
 
 @app.post("/api/v1/settings")
-def save_settings(settings: SettingsModel, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def save_settings(settings: SettingsModel, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     row = db.query(LabSettings).filter(LabSettings.id == "main").first()
     if not row:
         row = LabSettings(id="main")
@@ -501,7 +597,7 @@ def create_appointment(appt: AppointmentCreate, db: Session = Depends(get_db), u
     return {"message": "Appointment booked successfully", "id": new_appt.id}
 
 @app.delete("/api/v1/appointments/{appt_id}")
-def delete_appointment(appt_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def delete_appointment(appt_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     appt = db.query(Appointment).filter(Appointment.id == appt_id).first()
     if not appt:
         raise HTTPException(404, "Appointment not found")
@@ -571,7 +667,7 @@ def get_analytics(db: Session = Depends(get_db), user: dict = Depends(get_curren
 
 
 @app.delete("/api/v1/invoices/{invoice_id}")
-def cancel_order(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def cancel_order(invoice_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice: raise HTTPException(404, "Order not found")
     
@@ -628,7 +724,7 @@ def update_patient(patient_id: str, patient: PatientCreate, db: Session = Depend
     return db_patient
 
 @app.delete("/api/v1/patients/{patient_id}")
-def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def delete_patient(patient_id: str, db: Session = Depends(get_db), user: dict = Depends(require_role("admin"))):
     db_patient = db.query(Patient).filter(Patient.id == patient_id).first()
     if not db_patient: raise HTTPException(404, "Patient not found")
     inv_count = db.query(Invoice).filter(Invoice.patient_id == patient_id).count()
