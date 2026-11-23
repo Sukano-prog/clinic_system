@@ -254,10 +254,58 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
           </form>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 overflow-hidden">
           <h3 class="text-lg font-bold text-slate-800 mb-4">Existing Users</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+          
+<style>
+  /* Mobile Stacking Table */
+  @media (max-width: 767px) {
+    #users-table-wrapper thead { display: none; }
+    #users-table-wrapper table,
+    #users-table-wrapper tbody,
+    #users-table-wrapper tr,
+    #users-table-wrapper td {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    #users-table-wrapper tr {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    #users-table-wrapper td {
+      border: none;
+      padding: 4px 0;
+      text-align: left !important;
+    }
+    #users-table-wrapper td::before {
+      content: attr(data-label);
+      font-weight: 600;
+      color: #64748b;
+      display: inline-block;
+      width: 100px;
+    }
+    #users-table-wrapper td.action-cell {
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    #users-table-wrapper td.action-cell::before {
+      display: none;
+    }
+    #users-table-wrapper td.action-cell .flex-col {
+      flex-direction: row !important;
+      justify-content: flex-start !important;
+      gap: 8px;
+    }
+  }
+</style>
+<div id="users-table-wrapper" class="overflow-x-auto w-full">
+            <table class="w-full text-sm min-w-[650px]">
               <thead class="text-left text-slate-500 border-b border-slate-200">
                 <tr>
                   <th class="py-2 pr-4">Email</th>
@@ -1125,14 +1173,18 @@ async function loadUsers() {
       const status = u.is_active === 'true' ? '<span class="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">Active</span>' : '<span class="px-2 py-1 rounded text-xs font-medium bg-slate-200 text-slate-600">Inactive</span>';
       const created = u.created_at ? new Date(u.created_at).toLocaleDateString() : '—';
       return `<tr class="border-b border-slate-100">
-        <td class="py-2 pr-4 font-medium">${esc(u.email)}</td>
-        <td class="py-2 pr-4"><span class="px-2 py-1 rounded text-xs font-medium ${roleColor}">${esc(roleLabel)}</span></td>
-        <td class="py-2 pr-4">${status}</td>
-        <td class="py-2 pr-4 text-slate-500">${created}</td>
-        <td class="py-2 text-right space-x-2">
-          <button type="button" class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700 hover:bg-amber-200" onclick="resetUserPassword('${esc(u.id)}', '${esc(u.email)}')">Reset Password</button>
-          <button type="button" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200" onclick="toggleUserActive('${esc(u.id)}', '${u.is_active === 'true' ? 'false' : 'true'}')">${u.is_active === 'true' ? 'Deactivate' : 'Activate'}</button>
-          <button type="button" class="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200" onclick="deleteUser('${esc(u.id)}', '${esc(u.email)}')">Delete</button>
+        <td data-label="Email" class="py-2 pr-4 font-medium whitespace-nowrap">${esc(u.email)}</td>
+        <td data-label="Role" class="py-2 pr-4"><span class="px-2 py-1 rounded text-xs font-medium ${roleColor}">${esc(roleLabel)}</span></td>
+        <td data-label="Status" class="py-2 pr-4">${status}</td>
+        <td data-label="Created" class="py-2 pr-4 text-slate-500">${created}</td>
+        <td data-label="Actions" class="py-2 text-right action-cell">
+          <div class="flex flex-col items-end gap-1">
+            <button type="button" class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700 hover:bg-amber-200 whitespace-nowrap" onclick="resetUserPassword('${esc(u.id)}', '${esc(u.email)}')">Reset Password</button>
+            <div class="flex gap-1">
+              <button type="button" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 whitespace-nowrap" onclick="toggleUserActive('${esc(u.id)}', '${u.is_active === 'true' ? 'false' : 'true'}')">${u.is_active === 'true' ? 'Deactivate' : 'Activate'}</button>
+              <button type="button" class="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200 whitespace-nowrap" onclick="deleteUser('${esc(u.id)}', '${esc(u.email)}')">Delete</button>
+            </div>
+          </div>
         </td>
       </tr>`;
     }).join('');
