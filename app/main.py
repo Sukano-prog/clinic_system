@@ -422,6 +422,27 @@ def get_pending_orders(db: Session = Depends(get_db), user: dict = Depends(get_c
     return result
 
 # 3. LAB WORK: SUBMIT RESULTS
+@app.post("/api/v1/invoices/{invoice_id}/pay")
+def pay_invoice(invoice_id: str, payload: dict, db: Session = Depends(get_db), user: dict = Depends(require_role("admin", "receptionist"))):
+    """Mark an invoice as paid without requiring lab results yet.
+    Used when the patient pays at the front desk and leaves."""
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice: raise HTTPException(404, "Invoice not found")
+    if invoice.status == "completed":
+        raise HTTPException(400, "Invoice is already paid")
+    if invoice.status == "cancelled":
+        raise HTTPException(400, "Cannot pay a cancelled invoice")
+    method = payload.get("payment_method")
+    VALID_METHODS = {"Cash", "M-Pesa", "Card", "Insurance"}
+    if method not in VALID_METHODS:
+        raise HTTPException(400, f"Invalid payment method. Must be one of: {', '.join(sorted(VALID_METHODS))}")
+    invoice.payment_method = method
+    invoice.status = "completed"
+    invoice.paid_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(invoice)
+    return {"id": invoice.id, "status": invoice.status, "payment_method": invoice.payment_method, "paid_at": invoice.paid_at.isoformat() if invoice.paid_at else None}
+
 @app.post("/api/v1/lab/{invoice_id}/results")
 def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends(get_db), user: dict = Depends(require_role("admin", "lab_technician"))):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
@@ -438,12 +459,16 @@ def record_results(invoice_id: str, payload: ResultSubmit, db: Session = Depends
             db.add(Result(invoice_id=invoice.id, test_id=res.test_id, result_value=res.result_value, reference_range=snapshot))
     
     VALID_METHODS = {"Cash", "M-Pesa", "Card", "Insurance"}
-    if payload.payment_method not in VALID_METHODS:
-        raise HTTPException(400, f"Invalid payment method. Must be one of: {', '.join(sorted(VALID_METHODS))}")
-    invoice.payment_method = payload.payment_method
-    invoice.status = "completed"
+    # If invoice is already paid (e.g. via /pay endpoint), don't require payment_method here.
+    # Otherwise, accept a method from the payload — backward compatible with the old flow.
+    if invoice.status != "completed":
+        if payload.payment_method not in VALID_METHODS:
+            raise HTTPException(400, f"Invalid payment method. Must be one of: {', '.join(sorted(VALID_METHODS))}")
+        invoice.payment_method = payload.payment_method
+        invoice.status = "completed"
+        invoice.paid_at = datetime.now(timezone.utc)
     db.commit()
-    return {"message": "Results saved successfully"}
+    return {"message": "Results saved successfully", "status": invoice.status, "payment_method": invoice.payment_method}
 
 @app.get("/api/v1/invoices")
 def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
@@ -451,10 +476,21 @@ def get_all_invoices(db: Session = Depends(get_db), user: dict = Depends(get_cur
     result = []
     for inv in invoices:
         patient = db.query(Patient).filter(Patient.id == inv.patient_id).first()
+        
+        # Calculate total accurately from items if the invoice total is 0 or missing
+        total = float(inv.total_amount or 0)
+        if total == 0:
+            items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == inv.id).all()
+            total = sum(float(i.price) for i in items)
+
         result.append({
-            "id": inv.id, "invoice_number": inv.invoice_number, "patient_name": patient.name if patient else "Unknown",
-            "total_amount": float(inv.total_amount), "status": inv.status,
-            "payment_method": inv.payment_method, "created_at": inv.created_at
+            "id": inv.id, 
+            "invoice_number": inv.invoice_number or inv.id[:8].upper(), 
+            "patient_name": patient.name if patient else "Unknown",
+            "total_amount": total, 
+            "status": inv.status,
+            "payment_method": inv.payment_method, 
+            "created_at": inv.created_at
         })
     return result
 

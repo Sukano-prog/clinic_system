@@ -38,6 +38,18 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
         .hidden { display: none !important; }
 </style>
 </head>
+
+  <style>
+    .pay-btn { width:100%; padding:12px; margin-bottom:8px; border-radius:8px; font-weight:bold; border:2px solid transparent; cursor:pointer; transition:0.2s; text-align:center; display:block; font-size:14px; }
+    .pay-btn-cash { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+    .pay-btn-cash:hover { background:#d1fae5; border-color:#34d399; }
+    .pay-btn-mpesa { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+    .pay-btn-mpesa:hover { background:#dbeafe; border-color:#60a5fa; }
+    .pay-btn-card { background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe; }
+    .pay-btn-card:hover { background:#ede9fe; border-color:#a78bfa; }
+    .pay-btn-ins { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+    .pay-btn-ins:hover { background:#fef3c7; border-color:#fbbf24; }
+  </style>
 <body>
 
 <!-- LOGIN SCREEN -->
@@ -1057,7 +1069,7 @@ function renderBilling(invoices) {
     const badge = inv.status === 'completed'
       ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">Completed</span>'
       : '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Pending</span>';
-    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printLabReport(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Lab Report</button>' + (canFinance() ? '<button type="button" class="btn-outline" onclick="printReceipt(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Receipt</button>' : '') : '<span class="text-slate-400 text-xs">Waiting...</span>') + (isAdmin() ? ' <button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(inv.id) + '\')">Cancel</button>' : '') + '</td></tr>';
+    tbody.innerHTML += '<tr><td class="font-mono text-slate-500">' + esc(inv.invoice_number || inv.id.substring(0,8).toUpperCase()) + '</td><td class="font-medium text-slate-800">' + esc(inv.patient_name) + '</td><td>' + badge + '</td><td class="font-bold text-slate-800">KES ' + Number(inv.total_amount).toLocaleString() + '</td><td class="text-right">' + (inv.status === 'completed' ? '<button type="button" class="btn-dark" onclick="printLabReport(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Lab Report</button>' + (canFinance() ? '<button type="button" class="btn-outline" onclick="printReceipt(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Receipt</button>' : '') : '<span class="text-slate-400 text-xs">Waiting...</span>' + (canFinance() ? ' <button type="button" class="btn-dark" onclick="payInvoice(\'' + esc(inv.id) + '\')" style="margin-right:6px;">Pay Now</button>' : '')) + (isAdmin() ? ' <button type="button" class="btn-red" onclick="cancelOrder(\'' + esc(inv.id) + '\')">Cancel</button>' : '') + '</td></tr>';
   });
 }
 
@@ -1293,6 +1305,65 @@ function closeHistoryModal() {
 
 // Apply role-based UI on every page load
 if (localStorage.getItem('token')) applyRoleUI();
+
+// ============ PAY INVOICE ============
+let _payInvoiceId = null;
+
+function payInvoice(id) {
+  _payInvoiceId = id;
+  document.getElementById('pay-error').classList.add('hidden');
+  document.getElementById('pay-modal').classList.remove('hidden');
+  document.getElementById('pay-modal').style.display = 'flex';
+}
+
+function closePayModal() {
+  document.getElementById('pay-modal').classList.add('hidden');
+  document.getElementById('pay-modal').style.display = 'none';
+  _payInvoiceId = null;
+}
+
+async function submitPay(method) {
+  if (!_payInvoiceId) return;
+  const err = document.getElementById('pay-error');
+  err.classList.add('hidden');
+  try {
+    const res = await authFetch('/api/v1/invoices/' + _payInvoiceId + '/pay', {
+      method: 'POST',
+      body: JSON.stringify({ payment_method: method })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Payment failed');
+    closePayModal();
+    showAlert('Payment recorded: ' + method);
+    // Reload billing
+    if (typeof loadBilling === 'function') loadBilling();
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.remove('hidden');
+  }
+}
+
 </script>
+
+<!-- PAY INVOICE MODAL -->
+<div id="pay-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); justify-content: center; align-items: center; z-index: 10000; padding: 20px;">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+    <div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center">
+      <h3 class="text-lg font-bold">Record Payment</h3>
+      <button type="button" onclick="closePayModal()" class="text-2xl">&times;</button>
+    </div>
+    <div class="p-6">
+      <p class="text-sm text-slate-600 mb-4">How did the patient pay?</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" onclick="submitPay('Cash')" style="width:100%; padding:12px; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; background:#ecfdf5; color:#047857; border:2px solid #a7f3d0;">Cash</button>
+        <button type="button" onclick="submitPay('M-Pesa')" style="width:100%; padding:12px; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; background:#eff6ff; color:#1d4ed8; border:2px solid #bfdbfe;">M-Pesa</button>
+        <button type="button" onclick="submitPay('Card')" style="width:100%; padding:12px; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; background:#f5f3ff; color:#6d28d9; border:2px solid #ddd6fe;">Card</button>
+        <button type="button" onclick="submitPay('Insurance')" style="width:100%; padding:12px; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; background:#fffbeb; color:#b45309; border:2px solid #fde68a;">Insurance</button>
+      </div>
+      <p id="pay-error" class="text-red-600 text-sm mt-3 hidden"></p>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

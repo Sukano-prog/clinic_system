@@ -12,6 +12,7 @@ class Invoice(Base):
     total_amount = Column(Numeric(10, 2), nullable=False, default=0.00)
     status = Column(String(20), default="pending")
     payment_method = Column(String(20), nullable=True)
+    paid_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class InvoiceItem(Base):
