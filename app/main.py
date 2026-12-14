@@ -744,9 +744,6 @@ def export_csv(db: Session = Depends(get_db), user: dict = Depends(get_current_u
 
 
 
-@app.get("/api/v1/patients", response_model=List[PatientResponse])
-def get_patients(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    return db.query(Patient).order_by(Patient.created_at.desc()).all()
 
 @app.put("/api/v1/patients/{patient_id}")
 def update_patient(patient_id: str, patient: PatientCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
