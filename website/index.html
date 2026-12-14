@@ -174,7 +174,7 @@
             }
 
             nav { padding: 15px 20px; }
-            .mobile-menu-btn { display: block; }
+            .mobile-menu-btn { display: block; font-size: 12px; padding: 4px; }
             
             .nav-links { 
                 display: none; 
@@ -192,7 +192,7 @@
                 overflow-y: auto;
             }
             .nav-links.active { display: flex; }
-            .nav-links a { margin: 0; padding: 12px 0; font-size: 14px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+            .nav-links a { margin: 0; padding: 10px 0; font-size: 13px; border-bottom: 1px solid rgba(0,0,0,0.05); }
             .nav-links a:last-child { border-bottom: none; }
             
             .mobile-contact-links {
@@ -988,5 +988,22 @@
         });
     </script>
     
+
+    <script>
+        // Close mobile menu when clicking outside of it
+        document.addEventListener('click', (event) => {
+            const navMenu = document.getElementById('nav-links');
+            const menuBtn = document.querySelector('.mobile-menu-btn');
+            if (!navMenu || !menuBtn) return;
+
+            // If menu is open and click is NOT inside nav-links and NOT on the toggle button
+            if (navMenu.classList.contains('active') &&
+                !navMenu.contains(event.target) &&
+                !menuBtn.contains(event.target)) {
+                navMenu.classList.remove('active');
+                menuBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    </script>
 </body>
 </html>
