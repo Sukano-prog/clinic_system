@@ -11,3 +11,7 @@ seed_test.py
 seed_pricelist.py
 *.bak_*
 *.bak
+*.bak*
+website/index.html.bak*
+*.bak*
+website/index.html.bak*
