@@ -57,6 +57,50 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
     border: 1px solid #e2e8f0;
   }
 
+
+  /* === UX POLISH === */
+  .skeleton-chart {
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+  }
+  .skeleton-chart .skeleton {
+    height: 24px;
+    width: 60%;
+  }
+  .btn-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .fade-in-row {
+    animation: fadeInRow 0.25s ease-out;
+  }
+  @keyframes fadeInRow {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+
+  table tbody tr:not(.skeleton-row) {
+    animation: fadeInRow 0.25s ease-out;
+  }
+
 </style>
 </head>
 
@@ -546,7 +590,9 @@ document.querySelectorAll('[data-pw-toggle]').forEach(attachPasswordToggle);
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-login');
-  btn.disabled = true; btn.innerText = 'Authenticating...';
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="btn-spinner"></span>Logging in...';
   try {
     const res = await fetch('/api/v1/login', {
       method: 'POST',
@@ -656,6 +702,15 @@ async function loadDashboard() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '<div class="skeleton" style="width:60%;height:20px;margin:auto;"></div>';
   });
+  // chart skeleton
+  const chartCanvas = document.getElementById('revenueChart');
+  if (chartCanvas && chartCanvas.parentElement && !chartCanvas.parentElement.querySelector('.skeleton-chart')) {
+    chartCanvas.style.display = 'none';
+    const skelDiv = document.createElement('div');
+    skelDiv.className = 'skeleton-chart';
+    skelDiv.innerHTML = '<div class="skeleton"></div>';
+    chartCanvas.parentElement.appendChild(skelDiv);
+  }
   try {
     const res = await authFetch('/api/v1/dashboard/stats');
     const stats = await res.json();
@@ -667,6 +722,10 @@ async function loadDashboard() {
 
     const ctx = document.getElementById('revenueChart');
     if (ctx) {
+      // remove chart skeleton if present
+      const skel = ctx.parentElement && ctx.parentElement.querySelector('.skeleton-chart');
+      if (skel) skel.remove();
+      ctx.style.display = '';
       if (Chart.getChart(ctx)) Chart.getChart(ctx).destroy();
       const weekly = stats.weekly_revenue || [];
       const labels = weekly.length ? weekly.map(w => w.date) : ['No Data'];
