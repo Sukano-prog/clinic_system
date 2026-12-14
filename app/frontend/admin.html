@@ -36,6 +36,27 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
   .sidebar.open { transform: translateX(0); box-shadow: 10px 0 25px rgba(0,0,0,0.5); }
 }
         .hidden { display: none !important; }
+
+  /* === SKELETON LOADERS === */
+  .skeleton {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
+    height: 14px;
+    width: 100%;
+  }
+  @keyframes skeleton-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .skeleton-row td { padding: 12px 16px; }
+  .skeleton-row .skeleton { height: 12px; }
+  .skeleton-card {
+    background: #fff; border-radius: 12px; padding: 24px;
+    border: 1px solid #e2e8f0;
+  }
+
 </style>
 </head>
 
@@ -425,6 +446,31 @@ function showAlert(msg, type = 'success') {
   setTimeout(() => box.classList.add('hidden'), 4000);
 }
 
+
+// ============ SKELETON HELPERS ============
+function showSkeleton(tbodyId, cols = 5, rows = 4) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  tbody.dataset.skeletonActive = '1';
+  let html = '';
+  for (let i = 0; i < rows; i++) {
+    html += '<tr class="skeleton-row">';
+    for (let c = 0; c < cols; c++) {
+      html += '<td><div class="skeleton"></div></td>';
+    }
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function hideSkeleton(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  if (tbody.dataset.skeletonActive === '1') {
+    tbody.dataset.skeletonActive = '0';
+  }
+}
+
 async function authFetch(url, options = {}) {
   if (!options.headers) options.headers = {};
   const token = localStorage.getItem('token');
@@ -605,6 +651,11 @@ function toggleSidebar() {
 
 // ============ DASHBOARD ============
 async function loadDashboard() {
+  // skeleton for stats
+  ['stat-patients','stat-revenue','stat-pending','stat-appointments'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<div class="skeleton" style="width:60%;height:20px;margin:auto;"></div>';
+  });
   try {
     const res = await authFetch('/api/v1/dashboard/stats');
     const stats = await res.json();
@@ -649,11 +700,13 @@ async function loadDashboard() {
 
 // ============ PATIENTS ============
 async function loadPatients() {
+  showSkeleton('patients-table-body', 6, 5);
   try {
     const res = await authFetch('/api/v1/patients');
     allPatients = await res.json();
+    hideSkeleton('patients-table-body');
     renderPatients(allPatients);
-  } catch(e) { console.log(e); }
+  } catch(e) { console.log(e); hideSkeleton('patients-table-body'); }
 }
 
 function renderPatients(patients) {
@@ -872,9 +925,11 @@ document.getElementById('appt-form').addEventListener('submit', async (e) => {
 
 // ============ LAB WORK ============
 async function loadPendingOrders() {
+  showSkeleton('pending-table-body', 5, 4);
   try {
     const res = await authFetch('/api/v1/lab/pending');
     const orders = await res.json();
+    hideSkeleton('pending-table-body');
     const tbody = document.getElementById('pending-table-body');
     tbody.innerHTML = '';
     if (orders.length === 0) {
