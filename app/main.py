@@ -825,10 +825,8 @@ def serve_admin():
 
 @app.get("/login")
 def serve_login():
-    return FileResponse(
-        "website/login.html",
-        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
-    )
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/admin", status_code=302)
 
 # Mount the assets for the admin panel (logo, css, etc.)
 app.mount("/assets", StaticFiles(directory="website"), name="assets")
