@@ -19,9 +19,9 @@
       "@context": "https://schema.org",
       "@type": "MedicalBusiness",
       "name": "Elvicare Diagnostic Laboratory",
-      "image": "https://elvicare-system.onrender.com/logo.png",
-      "@id": "https://elvicare-system.onrender.com",
-      "url": "https://elvicare-system.onrender.com",
+      "image": "https://elvicare-website.onrender.com/logo.png",
+      "@id": "https://elvicare-website.onrender.com",
+      "url": "https://elvicare-website.onrender.com",
       "telephone": "+254789590705",
       "priceRange": "KES 500 - KES 8000",
       "address": {
@@ -147,6 +147,19 @@
     
     
         @media (max-width: 768px) {
+            /* Stack the Services directory 2-col grid on mobile */
+            div[style*="grid-template-columns: repeat(2, 1fr)"] {
+                grid-template-columns: 1fr !important;
+                gap: 0 !important;
+            }
+
+            .about-teaser-grid,
+            .trust-grid,
+            div[style*="grid-template-columns: 1fr 1fr"] {
+                grid-template-columns: 1fr !important;
+                gap: 30px !important;
+            }
+
             nav { padding: 15px 20px; }
             .mobile-menu-btn { display: block; }
             
