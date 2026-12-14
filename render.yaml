@@ -22,6 +22,16 @@ services:
       - key: MASTER_RESET_CODE
         value: ELVICARE-RESET-2026
 
+  # 👇 NEW: static site for the public website
+  - type: web
+    name: elvicare-website
+    runtime: static
+    staticPublishPath: ./website
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=3600
+
 databases:
   - name: ems-db
     databaseName: ems_db
