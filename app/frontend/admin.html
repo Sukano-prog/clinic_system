@@ -397,19 +397,8 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
 </div>
 
 <script>
-    // If no token exists, instantly redirect to the homepage.
-    // This happens before the dashboard renders.
-    if (!localStorage.getItem('token')) {
-        // If running locally on port 8000, redirect to the static site on port 8080
-        // In production, redirect to the main site (/)
-        const host = window.location.hostname;
-        const port = window.location.port;
-        if (port === '8000') {
-            window.location.replace('http://' + host + ':8080/');
-        } else {
-            window.location.replace('/');
-        }
-    }
+    // NOTE: login screen (#login-screen) is rendered inline in this page.
+    // No redirect is needed — admin.html shows the login form when no token exists.
 
 const API_BASE = "/api/v1";
 let currentPatient = null;
