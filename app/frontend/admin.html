@@ -858,9 +858,11 @@ document.getElementById('btn-queue').addEventListener('click', async () => {
 
 // ============ APPOINTMENTS ============
 async function loadAppointments() {
+  showSkeleton('appt-table-body', 5, 4);
   try {
     const res = await authFetch('/api/v1/appointments');
     allAppointments = await res.json();
+    hideSkeleton('appt-table-body');
     const tbody = document.getElementById('appt-table-body');
     tbody.innerHTML = '';
     if (allAppointments.length === 0) {
@@ -1012,11 +1014,13 @@ document.getElementById('btn-save-modal-results').addEventListener('click', asyn
 
 // ============ MANAGE TESTS ============
 async function loadTestsForCatalog() {
+  showSkeleton('catalog-table-body', 4, 5);
   try {
     const res = await authFetch('/api/v1/tests');
     allCatalogTests = await res.json();
+    hideSkeleton('catalog-table-body');
     renderCatalog(allCatalogTests);
-  } catch(e) { console.log(e); }
+  } catch(e) { console.log(e); hideSkeleton('catalog-table-body'); }
 }
 
 function renderCatalog(tests) {
@@ -1109,11 +1113,13 @@ document.getElementById('add-test-form').addEventListener('submit', async (e) =>
 
 // ============ BILLING ============
 async function loadBilling() {
+  showSkeleton('billing-table-body', 5, 5);
   try {
     const res = await authFetch('/api/v1/invoices');
     allInvoices = await res.json();
+    hideSkeleton('billing-table-body');
     renderBilling(allInvoices);
-  } catch(e) { console.log(e); }
+  } catch(e) { console.log(e); hideSkeleton('billing-table-body'); }
 }
 
 function renderBilling(invoices) {
@@ -1227,12 +1233,13 @@ function switchSettingsTab(tab, btn) {
 }
 
 async function loadUsers() {
+  showSkeleton('users-table-body', 5, 4);
   const tbody = document.getElementById('users-table-body');
-  tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-slate-400 text-center">Loading...</td></tr>';
   try {
     const res = await authFetch('/api/v1/users');
     if (!res.ok) throw new Error('Failed to load users');
     const users = await res.json();
+    hideSkeleton('users-table-body');
     if (!users.length) {
       tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-slate-400 text-center">No users yet.</td></tr>';
       return;
