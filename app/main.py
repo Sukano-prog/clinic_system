@@ -816,8 +816,17 @@ from fastapi.responses import FileResponse
 # Serve the Admin System explicitly
 @app.get("/admin")
 def serve_admin():
+    # We can't check localStorage here, so we serve the admin shell.
+    # The JS inside admin.html will immediately redirect to /login if no token exists.
     return FileResponse(
         "app/frontend/admin.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
+
+@app.get("/login")
+def serve_login():
+    return FileResponse(
+        "website/login.html",
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )
 

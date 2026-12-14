@@ -397,6 +397,12 @@ body { background-color: #F8FAFC; color: #334155; font-family: 'Inter', sans-ser
 </div>
 
 <script>
+    // If no token exists, instantly redirect to the homepage.
+    // This happens before the dashboard renders.
+    if (!localStorage.getItem('token')) {
+        window.location.replace('/');
+    }
+
 const API_BASE = "/api/v1";
 let currentPatient = null;
 let activeInvoiceForResults = null;
