@@ -362,19 +362,6 @@ def delete_test(test_id: str, db: Session = Depends(get_db), user: dict = Depend
 def get_tests(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(Test).all()
 
-@app.get("/api/v1/public/tests")
-def get_public_tests(db: Session = Depends(get_db)):
-    """Public read-only test catalogue for the marketing site (no auth)."""
-    tests = db.query(Test).order_by(Test.name).all()
-    return [
-        {
-            "name": t.name,
-            "price": float(t.price) if t.price is not None else 0,
-            "category": t.category or "",
-        }
-        for t in tests
-    ]
-
 
 # 1. RECEPTION: SAVE ORDER AND QUEUE
 @app.post("/api/v1/orders")
