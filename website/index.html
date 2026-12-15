@@ -13,7 +13,7 @@
     <meta property="og:title" content="Elvicare Diagnostic Lab | Upper Hill, Nairobi">
     <meta property="og:description" content="The trusted choice for medical testing in Upper Hill, Nairobi. Fast, accurate, fully digital.">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="https://elvicare-website.onrender.com/lab_tubes.jpg">
+    <meta property="og:image" content="https://elvicare-website.onrender.com/equipment-web.jpg">
     <meta property="og:url" content="https://elvicare-website.onrender.com/">
     <meta property="og:site_name" content="Elvicare Diagnostic Lab">
         <script type="application/ld+json">
@@ -383,7 +383,7 @@
     
         /* --- CUSTOM BACKGROUND SUPPORT --- */
         body.lab-bg {
-            background-image: url('/lab_tubes.jpg'); 
+            background-image: url('/equipment-web.jpg'); 
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
@@ -461,6 +461,87 @@
       ]
     }
     </script>
+
+    <style>
+        .entrance-photo {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .entrance-caption {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .entrance-photo {
+                height: 180px;
+            }
+        }
+    </style>
+
+
+    <style>
+        /* Mobile fix for the Location section (overrides inline styles) */
+        @media (max-width: 768px) {
+            #location {
+                grid-template-columns: 1fr !important;
+                gap: 30px !important;
+                padding: 60px 20px !important;
+                display: block !important;
+            }
+            #location > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin-bottom: 30px;
+            }
+            #location img {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                max-height: 220px !important;
+                object-fit: cover !important;
+                display: block !important;
+            }
+            #location iframe {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 260px !important;
+                display: block !important;
+            }
+            #location ul li {
+                flex-direction: column !important;
+                gap: 4px !important;
+            }
+        }
+    </style>
+
+
+    <style>
+        /* Keep the full entrance photo visible, don't crop the top */
+        #location .entrance-photo,
+        #location img[src="/entrance-web.jpg"] {
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
+            object-position: center top !important;
+            display: block !important;
+            border-radius: 12px !important;
+        }
+        @media (max-width: 768px) {
+            #location .entrance-photo,
+            #location img[src="/entrance-web.jpg"] {
+                height: auto !important;
+                max-height: none !important;
+                object-fit: contain !important;
+            }
+        }
+    </style>
+
 </head>
 <body class="lab-bg">
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -556,10 +637,7 @@
                 </a>
             </div>
 
-            <!-- Image/Visual -->
-            <div>
-                <img src="/lab_tubes.jpg" alt="Elvicare Laboratory" style="width: 100%; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.08);">
-            </div>
+            <!-- Image removed: desk photo is now the full-page background -->
         </div>
     </section>
 
@@ -701,10 +779,7 @@
     
     <!-- TRUST / IMAGE SECTION -->
     <section style="padding: 80px 40px; max-width: 1200px; margin: 0 auto;">
-        <div class="trust-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;">
-            <div>
-                <img src="/lab_tubes.jpg" alt="Laboratory Blood Test Tubes" style="width: 100%; height: auto; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); object-fit: cover;">
-            </div>
+        <div class="trust-grid" style="display: grid; grid-template-columns: 1fr; gap: 0; align-items: center; max-width: 800px; margin: 0 auto; text-align: center;">
             <div>
                 <h2 style="font-family: 'Playfair Display', serif; font-size: 3vw; line-height: 1.1; margin-bottom: 20px;">Expertise you can trust.</h2>
                 <p style="font-size: 16px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px;">
@@ -855,6 +930,10 @@
     <section id="location" style="padding: 120px 40px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 80px;">
         <div>
             <h2 style="font-size: 40px; margin-bottom: 30px; font-family: 'Playfair Display', serif;">Visit the Lab.</h2>
+            <div style="margin-bottom: 30px;">
+                
+            </div>
+
             <ul style="list-style: none; padding: 0;">
                 <li style="padding: 15px 0; border-bottom: 1px solid var(--border); font-size: 15px; display: flex; gap: 10px;"><strong>Address</strong> Fortis Suites, 2nd Floor, Room 210, Upper Hill, Nairobi<br>P.O. Box 30324-00100, Nairobi</li>
                 <li style="padding: 15px 0; border-bottom: 1px solid var(--border); font-size: 15px; display: flex; gap: 10px;"><strong>Phone</strong> <a href="tel:+254789590705" style="color: var(--text-dark); text-decoration: none;">0789 590 705</a></li>
