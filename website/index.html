@@ -145,6 +145,8 @@
             
     
         @media (max-width: 768px) {
+            .stats-strip > div { grid-template-columns: 1fr 1fr !important; gap: 24px !important; }
+
             /* Stack the footer review CTAs on mobile */
             .footer-review-ctas {
                 display: flex;
@@ -465,6 +467,7 @@
     <style>
         .entrance-photo {
             width: 100%;
+            max-width: 420px;
             height: 260px;
             object-fit: cover;
             border-radius: 12px;
@@ -647,6 +650,29 @@
     
 
     
+    
+    <!-- TRUST STATS STRIP -->
+    <section class="stats-strip" style="padding: 60px 40px; background: #FFFFFF; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+        <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; text-align: center;">
+            <div>
+                <div style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--accent); line-height: 1;">24hr</div>
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-top: 8px;">Results</div>
+            </div>
+            <div>
+                <div style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--accent); line-height: 1;">Home</div>
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-top: 8px;">Collection</div>
+            </div>
+            <div>
+                <div style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--accent); line-height: 1;">Upper Hill</div>
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-top: 8px;">Nairobi</div>
+            </div>
+            <div>
+                <div style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--accent); line-height: 1;">Certified</div>
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-top: 8px;">Technicians</div>
+            </div>
+        </div>
+    </section>
+
     <!-- EDITORIAL HOME COLLECTION PROCESS -->
     <section style="padding: 120px 40px; background: #FFFFFF; border-bottom: 1px solid var(--border);">
         <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.5fr; gap: 80px; align-items: start;">
@@ -781,9 +807,6 @@
     <section style="padding: 80px 40px; max-width: 1200px; margin: 0 auto;">
         <div class="trust-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;">
             <div>
-                <img src="/lab_tubes.jpg" alt="Laboratory Blood Test Tubes" style="width: 100%; height: auto; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); object-fit: cover;">
-            </div>
-            <div>
                 <h2 style="font-family: 'Playfair Display', serif; font-size: 3vw; line-height: 1.1; margin-bottom: 20px;">Expertise you can trust.</h2>
                 <p style="font-size: 16px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px;">
                     At Elvicare Diagnostics, we combine modern laboratory equipment with highly experienced professionals. We understand that every sample represents a patient who is waiting for answers.
@@ -791,6 +814,9 @@
                 <p style="font-size: 16px; color: var(--text-muted); line-height: 1.8;">
                     That is why we prioritise accuracy, speed, and a caring approach in everything we do. From routine blood tests to complex cultures, you can trust us to deliver reliable results.
                 </p>
+            </div>
+            <div>
+                <img src="/lab_tubes.jpg" alt="Laboratory Blood Test Tubes" style="width: 100%; max-width: 440px; height: auto; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); object-fit: cover; display: block; margin: 0 auto;">
             </div>
         </div>
     </section>
