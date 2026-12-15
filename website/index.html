@@ -1223,5 +1223,65 @@
             }
         });
     </script>
+
+    <script>
+    (function() {
+      const input = document.getElementById('test-search-input');
+      const results = document.getElementById('test-search-results');
+      if (!input || !results) return;
+
+      let tests = [];
+      let loaded = false;
+
+      function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+      function render(list, q) {
+        if (!q) { results.innerHTML = ''; return; }
+        if (!list.length) {
+          results.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:14px;">No tests match "' + esc(q) + '". <a href="/prices.html" style="color:var(--accent);">See full price list</a> or <a href="https://wa.me/254789590705?text=Hello%20Elvicare,%20I%20am%20looking%20for%20a%20test%20called%20' + encodeURIComponent(q) + '" style="color:var(--accent);">ask us on WhatsApp</a>.</div>';
+          return;
+        }
+        results.innerHTML = list.map(t => {
+          const msg = encodeURIComponent('Hello Elvicare, I would like to book ' + t.name + ' (KES ' + Math.round(t.price) + ').');
+          return '<div style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 20px; border-bottom:1px solid var(--border); background:#FFF; border-radius:10px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">' +
+            '<div>' +
+              '<div style="font-family: Playfair Display, serif; font-size:18px; color: var(--text-dark);">' + esc(t.name) + '</div>' +
+              (t.category ? '<div style="font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-muted); margin-top:2px;">' + esc(t.category) + '</div>' : '') +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:16px; flex-shrink:0;">' +
+              '<span style="font-size:15px; font-weight:600; color:var(--text-dark); white-space:nowrap;">KES ' + Math.round(t.price).toLocaleString() + '</span>' +
+              '<a href="https://wa.me/254789590705?text=' + msg + '" target="_blank" style="display:inline-block; padding:8px 16px; background:var(--accent); color:#FFF; text-decoration:none; border-radius:50px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Book</a>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function search(q) {
+        const lower = q.toLowerCase().trim();
+        if (!lower) return render([], q);
+        const matches = tests.filter(t =>
+          (t.name || '').toLowerCase().includes(lower) ||
+          (t.category || '').toLowerCase().includes(lower)
+        );
+        render(matches, q);
+      }
+
+      async function loadTests() {
+        if (loaded) return;
+        loaded = true;
+        try {
+          const res = await fetch('/tests.json');
+          if (res.ok) tests = await res.json();
+        } catch(e) {
+          console.log('test search fetch failed:', e);
+        }
+        if (input.value.trim()) search(input.value);
+      }
+
+      input.addEventListener('focus', loadTests);
+      input.addEventListener('input', (e) => { loadTests(); search(e.target.value); });
+      loadTests();
+    })();
+    </script>
 </body>
 </html>

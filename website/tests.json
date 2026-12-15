@@ -1,0 +1,247 @@
+[
+  {
+    "name": "Albumin (Total)",
+    "price": 900,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Alkaline Phosphatase (ALP)",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "ALT / SGPT",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Amylase",
+    "price": 1100,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "ANC Profile (Basic)",
+    "price": 3800,
+    "category": "Other Tests"
+  },
+  {
+    "name": "AST / SGOT",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Biopsy - Medium",
+    "price": 7000,
+    "category": "Other Tests"
+  },
+  {
+    "name": "Biopsy - Small",
+    "price": 5500,
+    "category": "Other Tests"
+  },
+  {
+    "name": "Blood Grouping (ABO+Rh)",
+    "price": 500,
+    "category": "Haematology"
+  },
+  {
+    "name": "Calcium (Total)",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Cholesterol",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Cortisol",
+    "price": 3100,
+    "category": "Hormones & Fertility"
+  },
+  {
+    "name": "Creatinine",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Direct Bilirubin",
+    "price": 600,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "ESR",
+    "price": 500,
+    "category": "Haematology"
+  },
+  {
+    "name": "Fasting Blood Sugar (FBS)",
+    "price": 500,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Fertility Profile (FSH, LH, Prolactin)",
+    "price": 2300,
+    "category": "Hormones & Fertility"
+  },
+  {
+    "name": "Full Hemogram (FBC/CBC)",
+    "price": 1200,
+    "category": "Haematology"
+  },
+  {
+    "name": "H. Pylori Antibodies",
+    "price": 2300,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "HbA1c",
+    "price": 2000,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Hemoglobin (Hb)",
+    "price": 600,
+    "category": "Haematology"
+  },
+  {
+    "name": "Hepatitis B Surface Antigen (HBsAg)",
+    "price": 2300,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "Hepatitis C Antibodies",
+    "price": 2300,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "HIV 1 & 2 Screening",
+    "price": 1900,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "HVS (Culture & Sensitivity)",
+    "price": 2100,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "Lipid Profile",
+    "price": 2000,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Liver Function Test (LFT)",
+    "price": 3000,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Malaria Parasites (BS)",
+    "price": 650,
+    "category": "Haematology"
+  },
+  {
+    "name": "PAP Smear (Reporting)",
+    "price": 2500,
+    "category": "Other Tests"
+  },
+  {
+    "name": "Peripheral Blood Film (PBF)",
+    "price": 1000,
+    "category": "Haematology"
+  },
+  {
+    "name": "Platelets Count",
+    "price": 550,
+    "category": "Haematology"
+  },
+  {
+    "name": "Pregnancy Test (Serum)",
+    "price": 2500,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "Progesterone",
+    "price": 2600,
+    "category": "Hormones & Fertility"
+  },
+  {
+    "name": "Random Blood Sugar (RBS)",
+    "price": 500,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Renal Profile / UEC",
+    "price": 2300,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Rheumatoid Factor (RF)",
+    "price": 1000,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "Semenalysis",
+    "price": 2500,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "Sickling Test",
+    "price": 700,
+    "category": "Haematology"
+  },
+  {
+    "name": "Sputum for AAFBs (ZN)",
+    "price": 2050,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "Stool Culture & Sensitivity",
+    "price": 2150,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "Stool Ova/Cysts",
+    "price": 500,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "Testosterone (Total)",
+    "price": 2600,
+    "category": "Hormones & Fertility"
+  },
+  {
+    "name": "Thyroid Antibodies",
+    "price": 6650,
+    "category": "Hormones & Fertility"
+  },
+  {
+    "name": "Thyroid Profile (TFT)",
+    "price": 4000,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Total Bilirubin",
+    "price": 700,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Urinalysis",
+    "price": 800,
+    "category": "Clinical Chemistry"
+  },
+  {
+    "name": "Urinalysis Culture & Sensitivity",
+    "price": 2200,
+    "category": "Microbiology & Parasitology"
+  },
+  {
+    "name": "VDRL",
+    "price": 1000,
+    "category": "Serology & Immunology"
+  },
+  {
+    "name": "Vitamin D",
+    "price": 4300,
+    "category": "Hormones & Fertility"
+  }
+]
